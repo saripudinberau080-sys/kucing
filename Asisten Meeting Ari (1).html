@@ -1,0 +1,2034 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>body{margin:0}</style>
+</head>
+<body>
+<title>Asisten Meeting Ari</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: meja kerja dua kolom (transkrip | notulen & tanya), satu kolom bertab di ponsel.
+   Identitas "rekaman & stabilo": garis tinta tebal, bayangan keras, kuning stabilo, biru kobalt, merah tombol rekam. */
+:root{
+  /* Ruang rapat: grafit & navy, satu aksen kuningan untuk tugas, merah hanya untuk rekam */
+  --bg:#eff5f4; --surface:#ffffff; --surface-2:#e6efed; --line:#d9e5e2; --line-strong:#bcd0cc;
+  --fg:#10231f; --muted:#52645f;
+  --accent:#0b5f63; --accent-fg:#ffffff; --accent-soft:#d9efec;
+  --mark:#2a9d8f; --mark-soft:#dff3ef; --mark-fg:#0b5f63;
+  --rec:#e0422f; --rec-soft:#fde7e3;
+  --dot:transparent; --ink:#15171c; --shadow-c:transparent; --lilac:#7fb3ad;
+  --elev:0 1px 2px rgb(20 24 32 / .04), 0 2px 8px rgb(20 24 32 / .05);
+  --shadow:none;
+  --f-display:Geist, "Segoe UI", system-ui, -apple-system, sans-serif;
+  --f-body:Geist, "Segoe UI", system-ui, -apple-system, sans-serif;
+  --f-mono:"Geist Mono", ui-monospace, Menlo, Consolas, monospace;
+  --r:14px;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0c1615; --surface:#13201e; --surface-2:#1a2a28; --line:#25383a; --line-strong:#35504f;
+  --fg:#e9f3f1; --muted:#9db5b0;
+  --accent:#5fd0c4; --accent-fg:#06201e; --accent-soft:#17312f;
+  --mark:#5fd0c4; --mark-soft:#17312f; --mark-fg:#9be6dc;
+  --rec:#f26b57; --rec-soft:#3d1f1b; --ink:#e9f3f1; --lilac:#4f8a84;
+  --elev:0 1px 2px rgb(0 0 0 / .3), 0 2px 10px rgb(0 0 0 / .25); color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0c1615; --surface:#13201e; --surface-2:#1a2a28; --line:#25383a; --line-strong:#35504f;
+  --fg:#e9f3f1; --muted:#9db5b0;
+  --accent:#5fd0c4; --accent-fg:#06201e; --accent-soft:#17312f;
+  --mark:#5fd0c4; --mark-soft:#17312f; --mark-fg:#9be6dc;
+  --rec:#f26b57; --rec-soft:#3d1f1b; --ink:#e9f3f1; --lilac:#4f8a84;
+  --elev:0 1px 2px rgb(0 0 0 / .3), 0 2px 10px rgb(0 0 0 / .25); color-scheme:dark}
+
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{height:100%}
+html{font-size:18px}
+html[data-size="besar"]{font-size:21px}
+html[data-size="sangat"]{font-size:24px}
+body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:1rem;line-height:1.55}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.app{max-width:1280px;margin:0 auto;padding-block:16px 24px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:14px;min-height:100%}
+
+/* header */
+header.top{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px}
+.brand{font-family:var(--f-display);font-weight:700;font-size:1.45rem;letter-spacing:-.01em;display:flex;align-items:center;gap:8px;margin-right:auto}
+.brand i{width:12px;height:12px;border-radius:3px;background:var(--mark);display:inline-block;transform:rotate(8deg)}
+.btn{border:2px solid var(--line);background:var(--surface);border-radius:10px;min-height:2.7rem;padding:.4rem .9rem;font-weight:600;font-size:.95rem;justify-content:center;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
+.btn.ghost{background:transparent;border-color:var(--line);color:var(--fg)}
+.btn.ghost:hover{color:var(--fg);border-color:var(--line)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+select.btn{padding-right:28px;max-width:240px}
+
+/* meeting meta */
+.meta{display:flex;flex-wrap:wrap;gap:10px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px}
+.meta input#title{flex:1 1 260px;min-width:0;border:none;background:transparent;font-family:var(--f-display);font-size:1.25rem;font-weight:500;padding:2px 0}
+.meta input#title:focus{outline:none;border-bottom:2px solid var(--accent)}
+.meta .when{font-size:.9rem;color:var(--muted)}
+.save-state{font-size:.85rem;color:var(--muted)}
+
+/* mobile tabs */
+.mtabs{display:none;gap:4px;background:var(--surface-2);padding:4px;border-radius:10px}
+.mtabs button{flex:1;border:none;background:transparent;min-height:2.8rem;padding:8px;border-radius:8px;font-weight:700;font-size:1rem;color:var(--muted)}
+.mtabs button[aria-selected="true"]{background:var(--surface);color:var(--fg);box-shadow:0 1px 2px rgb(0 0 0 / .08)}
+
+.grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:14px;flex:1;min-height:0}
+.pane{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);display:flex;flex-direction:column;min-width:0;min-height:520px;max-height:calc(100vh - 190px)}
+.pane-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 14px;border-bottom:1px solid var(--line)}
+.pane-head h2{font-family:var(--f-display);font-weight:500;font-size:1.05rem;margin:0;margin-right:auto}
+
+/* recorder */
+.rec-btn{border:none;border-radius:999px;min-height:3rem;padding:.5rem 1.2rem .5rem 1rem;font-size:1.05rem;font-weight:700;display:inline-flex;align-items:center;gap:8px;background:var(--rec);color:#fff}
+.rec-btn .dot{width:16px;height:16px;border-radius:50%;background:#fff}
+.rec-btn.on{background:var(--rec-soft);color:var(--rec);box-shadow:inset 0 0 0 1.5px var(--rec)}
+.rec-btn.on .dot{background:var(--rec);border-radius:2px;animation:pulse 1.2s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.35}}
+@media (prefers-reduced-motion:reduce){.rec-btn.on .dot{animation:none}}
+.timer{font-family:var(--f-mono);font-size:1.05rem;font-variant-numeric:tabular-nums;color:var(--muted)}
+.timer.live{color:var(--rec)}
+
+.speakers{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--line);background:var(--surface-2)}
+.speakers .lbl{font-size:.95rem;font-weight:600;color:var(--fg);margin-right:4px;width:100%}
+.chip{border:2px solid var(--line);background:var(--surface);border-radius:999px;min-height:2.5rem;padding:.25rem .9rem;font-size:.95rem;font-weight:500}
+.chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
+.chip.add{border-style:dashed;color:var(--muted)}
+.speakers input{border:2px solid var(--line);background:var(--surface);border-radius:999px;min-height:2.5rem;padding:.25rem .9rem;font-size:.95rem;width:9.5rem;max-width:100%}
+
+.transcript{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:12px}
+.seg{display:grid;grid-template-columns:3.4rem minmax(0,1fr);gap:4px 10px}
+.seg .ts{font-family:var(--f-mono);font-size:.85rem;color:var(--muted);padding-top:3px;font-variant-numeric:tabular-nums}
+.seg .who{font-weight:700;font-size:.95rem;color:var(--accent)}
+.seg .txt{grid-column:2;white-space:pre-wrap;overflow-wrap:anywhere}
+.seg .txt[contenteditable="true"]:focus{outline:1px dashed var(--line);outline-offset:3px}
+.partial{color:var(--muted);font-style:italic}
+.empty{margin:auto;text-align:center;max-width:38ch;color:var(--muted);display:flex;flex-direction:column;gap:10px;align-items:center;padding:24px 8px}
+.empty strong{font-family:var(--f-display);font-weight:500;font-size:1.1rem;color:var(--fg)}
+
+.compose{display:flex;flex-wrap:wrap;gap:8px;padding:10px 14px;border-top:1px solid var(--line)}
+.compose textarea{flex:1 1 100%;min-width:0;resize:vertical;border:2px solid var(--line);border-radius:10px;background:var(--bg);padding:.5rem .7rem;height:4.5rem;max-height:12rem}
+.notice{font-size:.95rem;padding:8px 14px;background:var(--mark-soft);color:var(--mark-fg);border-bottom:1px solid var(--line)}
+
+/* right pane tabs */
+.tabs{display:flex;gap:2px}
+.tabs button{border:none;background:transparent;min-height:2.7rem;padding:.3rem .9rem;border-radius:8px;font-weight:700;color:var(--muted);font-size:1rem}
+.tabs button[aria-selected="true"]{background:var(--accent-soft);color:var(--accent)}
+.view{flex:1;overflow-y:auto;padding:16px}
+
+/* notes */
+.notes{display:flex;flex-direction:column;gap:20px}
+.notes h3{font-family:var(--f-display);font-weight:700;font-size:1.1rem;color:var(--fg);margin:0 0 8px}
+.notes p{margin:0;max-width:65ch}
+.notes ul{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:6px}
+.tasks{display:flex;flex-direction:column;gap:8px}
+.task{display:grid;grid-template-columns:26px minmax(0,1fr);gap:4px 10px;padding:10px 12px;border-radius:8px;background:var(--mark-soft);color:var(--fg)}
+.task input{margin-top:2px;accent-color:var(--accent);width:22px;height:22px}
+.task .t{font-weight:500}
+.task.done .t{text-decoration:line-through;opacity:.6}
+.task .m{grid-column:2;display:flex;flex-wrap:wrap;gap:6px 14px;font-size:.92rem;color:var(--mark-fg)}
+.task .m b{font-weight:600}
+.notes-actions{display:flex;flex-wrap:wrap;gap:8px}
+.stamp{font-size:.88rem;color:var(--muted)}
+.conclusion{background:var(--accent-soft);border-left:4px solid var(--accent);border-radius:8px;padding:.8rem 1rem;font-weight:500;max-width:65ch}
+
+/* chat */
+.msg{white-space:pre-line}
+.chat{display:flex;flex-direction:column;gap:12px}
+.msg{max-width:92%;font-size:1.02rem;padding:10px 12px;border-radius:12px;white-space:pre-wrap;overflow-wrap:anywhere}
+.msg.user{align-self:flex-end;background:var(--accent);color:var(--accent-fg);border-bottom-right-radius:4px}
+.msg.assistant{align-self:flex-start;background:var(--surface-2);border-bottom-left-radius:4px}
+.suggest{display:flex;flex-wrap:wrap;gap:6px}
+.ask{display:flex;gap:8px;padding:10px 14px;border-top:1px solid var(--line)}
+.ask input{flex:1;min-width:0;border:2px solid var(--line);border-radius:10px;background:var(--bg);min-height:2.8rem;padding:.4rem .7rem}
+
+.example-tag{font-size:.8rem;font-weight:600;text-transform:uppercase;letter-spacing:.08em;background:var(--mark);color:#3a2b00;border-radius:4px;padding:2px 6px}
+.toast{pointer-events:none;position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:.7rem 1.1rem;border-radius:10px;font-size:1rem;font-weight:600;z-index:20;max-width:calc(100% - 32px)}
+
+/* visual summary + motion */
+@keyframes rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@keyframes grow{from{transform:scaleY(0)}}
+@keyframes fill{to{width:100%}}
+@keyframes pop{0%{transform:scale(.4);opacity:0}70%{transform:scale(1.15)}100%{transform:scale(1);opacity:1}}
+.notes.animate .anim{animation:rise .55s cubic-bezier(.2,.7,.2,1) both;animation-delay:calc(var(--i,0) * 110ms)}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+@media (max-width:520px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.stat{background:var(--surface-2);border-radius:8px;padding:10px 12px;display:flex;flex-direction:column;gap:2px}
+.stat b{font-family:var(--f-display);font-size:1.7rem;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.05}
+.stat span{font-size:.9rem;color:var(--muted);font-weight:500}
+.stat.hot{background:var(--mark-soft)}
+.stat.hot b{color:var(--mark-fg)}
+.share{display:flex;flex-direction:column;gap:7px}
+.share-row{display:grid;grid-template-columns:minmax(0,7rem) minmax(0,1fr) 3rem;gap:10px;align-items:center;font-size:.95rem}
+.share-row .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.share-row .pc{font-family:var(--f-mono);font-size:.78rem;color:var(--muted);text-align:right;font-variant-numeric:tabular-nums}
+.bar{height:14px;background:var(--surface-2);border-radius:99px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--accent);border-radius:99px;width:0;transition:width 1s cubic-bezier(.2,.7,.2,1) .25s}
+.timeline{position:relative;display:flex;flex-direction:column;gap:14px;padding-left:24px}
+.timeline::before{content:"";position:absolute;left:6px;top:8px;bottom:8px;width:2px;background:var(--line);transform-origin:top}
+.notes.animate .timeline::before{animation:grow 1s ease both}
+.tl-item{position:relative;display:flex;flex-direction:column;gap:2px}
+.tl-item::before{content:"";position:absolute;left:-23px;top:4px;width:14px;height:14px;border-radius:50%;background:var(--surface);border:3px solid var(--accent);box-sizing:border-box}
+.notes.animate .tl-item::before{animation:pop .45s ease both;animation-delay:inherit}
+.tl-item .tm{font-family:var(--f-mono);font-size:.85rem;color:var(--muted)}
+.tl-item .tt{font-weight:600}
+.tl-item .tx{font-size:.95rem;color:var(--muted);max-width:60ch}
+.play-btn{background:var(--mark);color:#3a2b00;border-color:var(--mark);font-weight:600}
+.play-btn:hover{border-color:var(--mark-fg)}
+.play-btn svg{width:14px;height:14px}
+
+/* story player */
+.story{position:fixed;inset:0;z-index:40;background:var(--bg);display:flex;flex-direction:column;gap:14px;padding-top:max(16px,env(safe-area-inset-top,0px));padding-bottom:max(16px,env(safe-area-inset-bottom,0px));padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.story-prog{display:flex;gap:4px;max-width:760px;width:100%;margin:0 auto}
+.story-prog span{flex:1;height:6px;border-radius:9px;background:var(--surface-2);overflow:hidden}
+.story-prog span i{display:block;height:100%;width:0;background:var(--accent)}
+.story-prog span.done i{width:100%}
+.story-prog span.now i{animation:fill var(--dur,6s) linear forwards}
+.story.paused .story-prog span.now i{animation-play-state:paused}
+.story-top{display:flex;align-items:center;gap:8px;max-width:760px;width:100%;margin:0 auto;font-size:.95rem;color:var(--muted)}
+.story-top span{margin-right:auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.story-stage{flex:1;min-height:0;overflow-y:auto;display:flex}
+.story-card{margin:auto;max-width:760px;width:100%;display:flex;flex-direction:column;gap:18px;padding-block:12px}
+.story-card > *{animation:rise .6s cubic-bezier(.2,.7,.2,1) both;animation-delay:calc(var(--i,0) * 150ms)}
+.story-card .eyebrow{font-size:1.05rem;font-weight:700;color:var(--accent)}
+.story-card h2{font-family:var(--f-display);font-weight:700;font-size:clamp(1.6rem,5.5vw,2.7rem);line-height:1.08;margin:0;text-wrap:balance;letter-spacing:-.01em}
+.story-card .big{font-size:clamp(1.05rem,2.6vw,1.35rem);line-height:1.55;margin:0;max-width:60ch}
+.story-list{display:flex;flex-direction:column;gap:10px;margin:0;padding:0;list-style:none}
+.story-list li{display:grid;grid-template-columns:52px minmax(0,1fr);gap:12px;align-items:start;font-size:clamp(1rem,2.3vw,1.18rem);animation:rise .5s cubic-bezier(.2,.7,.2,1) both;animation-delay:calc(var(--i,0) * 170ms + 300ms)}
+.story-list .n{min-width:30px;height:30px;padding:0 6px;justify-self:start;border-radius:99px;display:grid;place-items:center;background:var(--accent-soft);color:var(--accent);font-family:var(--f-mono);font-size:.8rem;font-weight:500}
+.story-list .sub{display:block;font-size:.95rem;color:var(--muted);margin-top:2px}
+.story-list li.mine .n{background:var(--mark);color:#3a2b00}
+.story-nav{display:flex;gap:8px;justify-content:center;align-items:center;max-width:760px;width:100%;margin:0 auto}
+.story-nav .btn{min-width:44px;justify-content:center}
+.story .stats .stat{background:var(--surface)}
+@media (prefers-reduced-motion:reduce){
+  .notes.animate .anim,.notes.animate .timeline::before,.notes.animate .tl-item::before,.story-card > *,.story-list li{animation:none}
+  .bar i{transition:none}
+}
+
+/* steps + text size */
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.step{display:flex;align-items:center;gap:10px;text-align:left;border:2px solid var(--line);background:var(--surface);border-radius:12px;padding:.55rem .8rem;min-height:3.4rem}
+.step .sn{flex:none;width:2rem;height:2rem;border-radius:50%;display:grid;place-items:center;background:var(--surface-2);color:var(--fg);font-weight:700}
+.step b{display:block;font-size:1rem}
+.step small{display:block;font-size:.82rem;color:var(--muted);line-height:1.3}
+.step.now{border-color:var(--accent);background:var(--accent-soft)}
+.step.now .sn{background:var(--accent);color:var(--accent-fg)}
+.step.done .sn{background:var(--accent-soft);color:var(--accent)}
+@media (max-width:620px){.step small{display:none}.step{flex-direction:column;gap:4px;text-align:center;padding:.5rem .3rem}}
+.sizer{display:flex;align-items:center;gap:8px}
+.sizer > span{font-size:.9rem;color:var(--muted)}
+.sizer button{font-weight:700}
+.sizer button:nth-child(2){font-size:.85rem}.sizer button:nth-child(3){font-size:1rem}.sizer button:nth-child(4){font-size:1.15rem}
+
+/* mode switch + guide */
+.seg-ctl{display:inline-flex;background:var(--surface-2);border-radius:8px;padding:3px;gap:2px}
+.seg-ctl button{border:none;background:transparent;border-radius:8px;min-height:2.5rem;padding:.3rem .8rem;font-size:.95rem;font-weight:600;color:var(--muted)}
+.seg-ctl button[aria-pressed="true"]{background:var(--surface);color:var(--fg);box-shadow:0 1px 2px rgb(0 0 0 / .1)}
+.guide{padding:12px 14px;border-bottom:1px solid var(--line);background:var(--accent-soft);font-size:.98rem;display:flex;flex-direction:column;gap:8px}
+.guide-head{display:flex;align-items:center;gap:8px}
+.guide-head strong{font-family:var(--f-display);font-weight:500;font-size:.98rem;margin-right:auto}
+.guide ol{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:5px;max-width:70ch}
+.guide .opt{font-size:.95rem;font-weight:700;color:var(--accent)}
+.guide-actions{display:flex;flex-wrap:wrap;gap:8px}
+
+/* confirm delete */
+.confirm{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:var(--rec-soft);color:var(--fg);border-radius:10px;padding:10px 14px;font-size:1rem}
+
+@media (max-width:860px){
+  .mtabs{display:flex}
+  .grid{grid-template-columns:minmax(0,1fr)}
+  .grid[data-mview="transkrip"] #rightPane{display:none}
+  .grid[data-mview="analisis"] #leftPane{display:none}
+  .pane{max-height:none;min-height:60vh}
+  .transcript,.view{max-height:65vh}
+}
+
+/* ===== Identitas: tenang, presisi, premium ===== */
+body{background:var(--bg);-webkit-font-smoothing:antialiased;font-feature-settings:"ss01","cv11"}
+:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.app{gap:16px}
+header.top{padding-block:4px}
+.brand{font-family:var(--f-display);font-weight:600;font-size:1.15rem;letter-spacing:-.025em;gap:11px}
+.brand .sub{color:var(--muted);font-weight:400}
+.logo{width:2.1rem;height:2.1rem;border-radius:10px;background:var(--accent);display:inline-grid;place-items:center;flex:none}
+.logo svg{width:1.15rem;height:1.15rem;color:var(--accent-fg)}
+.btn{border:1px solid var(--line-strong);background:var(--surface);box-shadow:0 1px 1px rgb(20 24 32 / .04);font-weight:500;letter-spacing:-.005em}
+.btn:hover{border-color:var(--muted);background:var(--surface)}
+.btn:active,.rec-btn:active{transform:translateY(1px)}
+.btn.primary{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
+.btn.primary:hover{background:var(--accent);border-color:var(--accent);filter:brightness(1.15)}
+.btn.ghost{background:transparent;color:var(--fg);border-color:transparent;box-shadow:none}
+.btn.ghost:hover{background:var(--surface-2);border-color:transparent}
+.play-btn,.play-btn:hover{background:var(--surface);color:var(--fg);border:1px solid var(--line-strong)}
+.play-btn svg{color:var(--mark)}
+select.btn{border:1px solid var(--line-strong)}
+.rec-btn{position:relative;background:var(--rec);color:#fff;border:none;box-shadow:0 1px 2px rgb(0 0 0 / .12), 0 4px 14px color-mix(in srgb, var(--rec) 30%, transparent);font-weight:600;letter-spacing:-.005em}
+.rec-btn.on{background:var(--surface);color:var(--rec);box-shadow:inset 0 0 0 1.5px var(--rec)}
+.rec-btn.on::after{content:"";position:absolute;inset:0;border-radius:inherit;border:2px solid var(--rec);pointer-events:none;animation:ring 1.9s cubic-bezier(.2,.6,.3,1) infinite}
+@keyframes ring{from{opacity:.55;transform:scale(1)}to{opacity:0;transform:scale(1.12,1.55)}}
+.meta,.pane{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--elev)}
+.meta{padding:14px 18px}
+.meta input#title{font-family:var(--f-display);font-weight:600;font-size:1.2rem;letter-spacing:-.02em}
+.pane{overflow:hidden;transition:border-color .3s ease, box-shadow .3s ease}
+.pane-head{padding:14px 18px;border-bottom:1px solid var(--line)}
+.pane-head h2{font-family:var(--f-display);font-weight:600;font-size:1rem;letter-spacing:-.015em}
+#leftPane.listening{border-color:color-mix(in srgb, var(--rec) 45%, var(--line));box-shadow:var(--elev), 0 0 0 4px var(--rec-soft)}
+.tabs{background:var(--surface-2);padding:3px;border-radius:10px}
+.tabs button{min-height:2.4rem;border-radius:8px;font-weight:500;color:var(--muted)}
+.tabs button[aria-selected="true"]{background:var(--surface);color:var(--fg);box-shadow:0 1px 2px rgb(20 24 32 / .08)}
+.mtabs{background:var(--surface-2);border:none;padding:3px}
+.mtabs button{font-weight:500}
+.mtabs button[aria-selected="true"]{background:var(--surface);color:var(--fg);box-shadow:0 1px 2px rgb(20 24 32 / .08)}
+.seg-ctl{background:var(--surface-2);border:none;border-radius:10px}
+.seg-ctl button{font-weight:500}
+.seg-ctl button[aria-pressed="true"]{background:var(--surface);color:var(--fg);box-shadow:0 1px 2px rgb(20 24 32 / .08)}
+.speakers{background:var(--surface);border-bottom:1px solid var(--line);padding:12px 18px}
+.speakers .lbl{font-weight:500;color:var(--muted);font-size:.88rem}
+.chip{border:1px solid var(--line-strong);background:var(--surface);font-weight:500}
+.chip[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
+.chip.add{border-style:dashed;color:var(--muted)}
+.compose,.ask{border-top:1px solid var(--line);padding:12px 18px}
+.compose textarea,.ask input,.speakers input{border:1px solid var(--line-strong);background:var(--surface)}
+.transcript{padding:18px;gap:16px}
+.seg .who{color:var(--fg);font-weight:600}
+.seg .ts{color:var(--muted)}
+.view{padding:18px}
+.guide{background:var(--surface-2);border-bottom:1px solid var(--line)}
+.guide .opt{color:var(--fg)}
+.notice{background:var(--mark-soft);color:var(--mark-fg);border-bottom:1px solid var(--line)}
+.stat{border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+.stat b{font-family:var(--f-display);font-weight:600;font-size:1.7rem;letter-spacing:-.03em}
+.stat span{color:var(--muted);font-weight:400}
+.stat.hot{background:var(--mark-soft);border-color:color-mix(in srgb, var(--mark) 35%, var(--line))}
+.stat.hot b{color:var(--mark-fg)} .stat.hot span{color:var(--mark-fg)}
+.notes{gap:26px}
+.notes h3{font-family:var(--f-display);font-weight:600;font-size:.82rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:10px}
+.conclusion{background:var(--accent-soft);border-left:3px solid var(--accent);border-radius:10px}
+.task{border:1px solid var(--line);border-left:3px solid var(--mark);border-radius:10px;background:var(--surface)}
+.task .m{color:var(--muted)}
+.bar{border:none;height:8px;background:var(--surface-2)}
+.bar i{background:var(--accent)}
+.share-row:nth-child(n) .bar i{background:var(--accent)}
+.timeline::before{background:var(--line-strong);width:1px;left:6.5px}
+.tl-item::before{background:var(--surface);border:2px solid var(--accent);width:12px;height:12px;left:-22px}
+.msg.user{background:var(--accent);color:var(--accent-fg)}
+.msg.assistant{background:var(--surface-2);border:none}
+.example-tag{background:var(--surface-2);color:var(--muted);border:1px solid var(--line);border-radius:6px;font-weight:500;letter-spacing:.02em;text-transform:none}
+.toast{background:var(--fg);color:var(--bg);border-radius:10px;font-weight:500;box-shadow:0 8px 24px rgb(0 0 0 / .18)}
+.empty strong{font-family:var(--f-display);font-weight:600;letter-spacing:-.015em}
+.story{background:var(--bg)}
+.story-card h2{font-family:var(--f-display);font-weight:600;letter-spacing:-.035em}
+.story-card .eyebrow{color:var(--mark);font-weight:600;letter-spacing:.08em;text-transform:uppercase;font-size:.85rem}
+.story-list .n{border:1px solid var(--line-strong);background:var(--surface);color:var(--fg);font-family:var(--f-mono)}
+.story-list li.mine .n{background:var(--mark);border-color:var(--mark);color:#fff}
+.story-prog span{height:3px;border:none;background:var(--line)}
+.story-prog span i{background:var(--fg)}
+.save-state{display:inline-flex;align-items:center;gap:6px}
+
+/* mendengarkan */
+.live{display:inline-flex;align-items:center;gap:10px;color:var(--rec);font-weight:600;font-size:.9rem}
+.wave{display:inline-flex;align-items:center;gap:3px;height:22px}
+.wave i{display:block;width:3px;height:22%;border-radius:3px;background:currentColor;animation:wv 1.15s ease-in-out infinite}
+.wave i:nth-child(1){animation-delay:-1.0s}.wave i:nth-child(2){animation-delay:-.75s}.wave i:nth-child(3){animation-delay:-.4s}
+.wave i:nth-child(4){animation-delay:-.9s}.wave i:nth-child(5){animation-delay:-.2s}.wave i:nth-child(6){animation-delay:-.6s}.wave i:nth-child(7){animation-delay:-.05s}
+.wave.talk i{animation-name:wvTalk;animation-duration:.5s}
+@keyframes wv{0%,100%{height:20%}50%{height:45%}}
+@keyframes wvTalk{0%,100%{height:25%}50%{height:100%}}
+.timer.live-t{color:var(--rec)}
+.partial::after{content:"";display:inline-block;width:2px;height:1.05em;margin-left:3px;vertical-align:-.15em;background:var(--rec);animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+.listening-empty{display:flex;flex-direction:column;align-items:center;gap:14px;margin:auto;color:var(--muted);text-align:center}
+.listening-empty .wave{height:44px;color:var(--rec)}
+.listening-empty .wave i{width:5px}
+@media (prefers-reduced-motion:reduce){.wave i,.rec-btn.on::after,.partial::after{animation:none}.wave i{height:50%}}
+.recbar{display:flex;align-items:center;gap:14px;flex-wrap:wrap;width:100%}
+.recbar .timer{margin-left:auto}
+.pane-head .btn.ghost,.guide .btn.ghost{border:1px solid var(--line-strong);background:var(--surface)}
+@media (max-width:620px){
+  .brand{flex:1 1 0;min-width:0;width:auto;font-size:1.05rem}
+  #newBtn{flex:none}
+  #newBtn .lg{display:none}
+  header.top{flex-wrap:wrap}
+  #meetingSel{order:3;flex:1 1 100%;max-width:none}
+  .recbar{gap:10px 14px}
+  .recbar .rec-btn{flex:1 1 100%;justify-content:center;min-height:3.4rem;font-size:1.1rem}
+  .recbar .live{margin-right:auto}
+  .pane-head{gap:8px}
+  .pane-head h2{flex:1 1 100%}
+}
+
+/* ===== Notulen: kartu ===== */
+.notes{gap:20px}
+.nsec,.concl{display:flex;flex-direction:column;gap:12px}
+.nh{display:flex;align-items:center;gap:10px}
+.nh h3{margin:0;font-family:var(--f-display);font-weight:600;font-size:1rem;letter-spacing:-.015em;text-transform:none;color:var(--fg)}
+.ni{flex:none;width:2rem;height:2rem;border-radius:9px;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center}
+.ni svg{width:1.05rem;height:1.05rem}
+.nc{margin-left:auto;min-width:1.7rem;text-align:center;font-family:var(--f-mono);font-size:.8rem;color:var(--muted);background:var(--surface-2);border-radius:99px;padding:.1rem .55rem}
+.prose{margin:0;max-width:65ch;color:var(--fg)}
+.hero{background:var(--accent);color:var(--accent-fg);border-radius:16px;padding:20px;display:flex;flex-direction:column;gap:12px;position:relative;overflow:hidden}
+.hero::after{content:"";position:absolute;right:-30px;top:-30px;width:150px;height:150px;border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,var(--accent-fg) 14%,transparent),transparent 70%);pointer-events:none}
+.hero .kick{font-size:.78rem;font-weight:600;letter-spacing:.09em;text-transform:uppercase;opacity:.7}
+.hero h2{margin:0;font-family:var(--f-display);font-weight:600;font-size:clamp(1.3rem,3.4vw,1.7rem);line-height:1.2;letter-spacing:-.03em;text-wrap:balance}
+.hero .hmeta{margin:0;opacity:.75;font-size:.92rem}
+.hstats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:4px}
+@media (max-width:520px){.hstats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.hstat{background:color-mix(in srgb,var(--accent-fg) 11%,transparent);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column}
+.hstat b{font-family:var(--f-display);font-weight:600;font-size:1.65rem;letter-spacing:-.03em;font-variant-numeric:tabular-nums;line-height:1.1}
+.hstat span{font-size:.82rem;opacity:.75}
+.pchips{display:flex;flex-wrap:wrap;gap:6px}
+.pchips span{font-size:.82rem;padding:.2rem .65rem;border-radius:99px;background:color-mix(in srgb,var(--accent-fg) 14%,transparent)}
+.concl{background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--mark);border-radius:14px;padding:16px 18px;box-shadow:var(--elev)}
+.concl .ni{background:var(--mark-soft);color:var(--mark)}
+.concl p{margin:0;font-family:var(--f-display);font-size:1.12rem;line-height:1.5;font-weight:500;letter-spacing:-.012em;max-width:62ch}
+.tasks{display:flex;flex-direction:column;gap:8px}
+.tprog{display:flex;align-items:center;gap:12px;font-size:.88rem;color:var(--muted)}
+.pbar{flex:1;height:6px;border-radius:99px;background:var(--surface-2);overflow:hidden}
+.pbar i{display:block;height:100%;width:0;background:var(--accent);border-radius:99px;transition:width .4s ease}
+.task{display:grid;grid-template-columns:26px minmax(0,1fr);gap:12px;align-items:start;padding:12px 14px;border:1px solid var(--line);border-left:3px solid var(--mark);border-radius:12px;background:var(--surface);cursor:pointer}
+.task:hover{border-color:var(--line-strong);border-left-color:var(--mark)}
+.task .tb{display:flex;flex-direction:column;gap:8px;min-width:0}
+.task .t{font-weight:600;line-height:1.35}
+.task .m{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:.85rem;color:var(--muted)}
+.task .who{display:inline-flex;align-items:center;gap:6px;color:var(--fg);font-weight:500}
+.av{display:inline-grid;place-items:center;width:1.5rem;height:1.5rem;border-radius:50%;background:var(--accent-soft);color:var(--accent);font-style:normal;font-size:.68rem;font-weight:700;flex:none}
+.av.me{background:var(--mark);color:#fff}
+.task .due{background:var(--mark-soft);color:var(--mark-fg);border-radius:6px;padding:.1rem .5rem;font-weight:500}
+.task .frm{color:var(--muted)}
+.task.done{opacity:.6}
+.ticks,.dots,.opens{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.ticks li{display:grid;grid-template-columns:1.6rem minmax(0,1fr);gap:10px;align-items:start;padding:10px 12px;background:var(--surface);border:1px solid var(--line);border-radius:12px}
+.tk{color:var(--accent);display:grid;place-items:center;margin-top:1px}
+.tk svg{width:1.3rem;height:1.3rem}
+.dots li{position:relative;padding-left:1.2rem;max-width:65ch}
+.dots li::before{content:"";position:absolute;left:.2rem;top:.7em;width:6px;height:6px;border-radius:50%;background:var(--accent)}
+.opens li{padding:10px 12px;border-radius:12px;background:var(--mark-soft);color:var(--mark-fg);border:1px dashed color-mix(in srgb,var(--mark) 55%,transparent)}
+.datas{display:grid;grid-template-columns:repeat(auto-fill,minmax(10.5rem,1fr));gap:8px}
+.data{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:4px;min-width:0}
+.data b{font-family:var(--f-display);font-weight:600;font-size:1.5rem;letter-spacing:-.03em;color:var(--accent);overflow-wrap:anywhere;line-height:1.15}
+.data span{font-size:.85rem;color:var(--muted);overflow-wrap:anywhere}
+.data .di{width:1.8rem;height:1.8rem;border-radius:8px;display:grid;place-items:center;background:var(--accent-soft);color:var(--accent)}
+.data .di svg{width:1rem;height:1rem}
+.share-row .nm{display:flex;align-items:center;gap:8px}
+.share-row{grid-template-columns:minmax(0,8.5rem) minmax(0,1fr) 3rem}
+.timeline{gap:16px}
+.tl-item .tt{font-size:1.02rem}
+.notes .ticks,.notes .dots,.notes .opens{padding-left:0}
+.clipbtn{grid-column:2;justify-self:start;position:relative;display:inline-flex;align-items:center;gap:8px;min-height:2.3rem;padding:.2rem .9rem .2rem .7rem;border:1px solid var(--line-strong);border-radius:99px;font-size:.85rem;font-weight:500;color:var(--fg);background:linear-gradient(90deg,var(--accent-soft) var(--p,0%),var(--surface) var(--p,0%));overflow:hidden}
+.clipbtn svg{width:.8rem;height:.8rem;color:var(--accent);flex:none}
+.clipbtn .ia{display:none}.clipbtn.playing .ia{display:block}.clipbtn.playing .ip{display:none}
+.clipbtn .cl{font-family:var(--f-mono);font-size:.8rem;font-variant-numeric:tabular-nums}
+.clipbtn .cs{color:var(--muted)}
+.clipbtn.playing .cs{display:none}
+.clipbtn:hover{border-color:var(--muted)}
+
+/* ===== v14: tenang, satu fokus per layar ===== */
+.app{max-width:720px;gap:0}
+.screen{display:flex;flex-direction:column;gap:20px}
+.screen[hidden]{display:none}
+header.top{padding-block:6px 0}
+.welcome{text-align:center;display:flex;flex-direction:column;align-items:center;gap:14px;padding:28px 8px 8px}
+.welcome h1{font-family:var(--f-display);font-weight:600;font-size:clamp(1.6rem,6vw,2.2rem);letter-spacing:-.03em;margin:0}
+.welcome p{margin:0;color:var(--muted);font-size:1.05rem;max-width:30ch;line-height:1.5}
+.rec-btn.xl{min-height:4.4rem;width:100%;max-width:420px;justify-content:center;font-size:1.3rem;margin-top:10px}
+.rec-btn.xl .dot{width:20px;height:20px}
+.linkbtn{background:none;border:none;color:var(--muted);font-size:1rem;text-decoration:underline;text-underline-offset:4px;min-height:2.8rem;padding:.3rem .6rem}
+.linkbtn:hover{color:var(--fg)}
+.recent h2{font-family:var(--f-display);font-weight:600;font-size:1rem;margin:0 0 10px;color:var(--muted);letter-spacing:0}
+.mlist{display:flex;flex-direction:column;gap:10px}
+.mcard{display:flex;flex-direction:column;gap:6px;text-align:left;width:100%;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;color:var(--fg)}
+.mcard:hover{border-color:var(--line-strong)}
+.mcard b{font-family:var(--f-display);font-weight:600;font-size:1.05rem;letter-spacing:-.015em;overflow-wrap:anywhere}
+.mcard small{color:var(--muted);font-size:.92rem}
+.mcard .chips{display:flex;gap:6px;flex-wrap:wrap}
+.mcard .chips span{font-size:.82rem;padding:.12rem .6rem;border-radius:999px;background:var(--surface-2);color:var(--muted)}
+.mcard .chips span.ok{background:var(--accent-soft);color:var(--accent)}
+.firsttime{display:flex;justify-content:center}
+.howto{border:1px solid var(--line);border-radius:var(--r);background:var(--surface)}
+.howto summary,.compose summary,.share summary{cursor:pointer;list-style:none;padding:14px 16px;font-weight:600;font-size:1rem;color:var(--muted);min-height:2.8rem;display:flex;align-items:center}
+.howto summary::-webkit-details-marker,.compose summary::-webkit-details-marker,.share summary::-webkit-details-marker{display:none}
+.howto summary::after,.compose summary::after,.share summary::after{content:"+";margin-left:auto;font-size:1.3rem;font-weight:400}
+details[open]>summary::after{content:"–"}
+.howto-body{padding:0 16px 16px;display:flex;flex-direction:column;gap:6px;font-size:1rem;line-height:1.5}
+.howto-body ol{margin:0 0 8px;padding-left:20px;display:flex;flex-direction:column;gap:4px}
+.mbar{display:flex;align-items:center;gap:10px}
+.mbar .save-state{margin-left:auto;font-size:.85rem;color:var(--muted)}
+.mbar .btn.ghost{border:none;background:transparent;padding-left:0;font-weight:600}
+.mhead{display:flex;flex-direction:column;gap:2px}
+.mhead input#title{border:none;background:transparent;font-family:var(--f-display);font-weight:600;font-size:1.6rem;letter-spacing:-.03em;padding:4px 0;width:100%;min-width:0;color:var(--fg)}
+.mhead input#title:focus{outline:none;border-bottom:2px solid var(--accent)}
+.msub{display:flex;gap:10px;align-items:center;color:var(--muted);font-size:.92rem}
+.vtabs{display:flex;gap:4px;background:var(--surface-2);padding:4px;border-radius:12px;margin-top:4px}
+.vtabs button{flex:1;border:none;background:transparent;min-height:3rem;border-radius:9px;font-weight:600;font-size:1.05rem;color:var(--muted)}
+.vtabs button[aria-selected="true"]{background:var(--surface);color:var(--fg);box-shadow:0 1px 2px rgb(20 24 32 / .1)}
+#meetingScreen .grid{display:block;margin-top:16px}
+#meetingScreen .grid[data-mview="transkrip"] #rightPane{display:none}
+#meetingScreen .grid:not([data-mview="transkrip"]) #leftPane{display:none}
+#meetingScreen .pane{max-height:none;min-height:0;box-shadow:none}
+#meetingScreen .transcript,#meetingScreen .view{max-height:none;overflow:visible}
+#meetingScreen .recbar{padding:16px 18px;border-bottom:1px solid var(--line)}
+#meetingScreen .recbar .rec-btn{flex:1 1 100%;justify-content:center;min-height:3.6rem;font-size:1.15rem}
+#meetingScreen .recbar .live{margin-right:auto}
+.speakers{padding:12px 18px;gap:8px}
+.speakers .lbl{width:auto;margin:0 4px 0 0}
+.speakers input{width:10rem}
+.nextbar{padding:14px 18px;border-top:1px solid var(--line);display:flex;justify-content:center}
+.nextbar .btn{width:100%;max-width:420px;min-height:3.4rem;font-size:1.1rem}
+.compose,.share{display:block;padding:0}
+.compose summary{border-top:1px solid var(--line)}
+.compose-in{display:flex;flex-wrap:wrap;gap:8px;padding:0 18px 16px}
+.compose-in textarea{flex:1 1 100%}
+.share{padding:0}
+.share summary{border-top:1px solid var(--line)}
+.share-in{display:flex;flex-wrap:wrap;gap:8px;padding:0 18px 16px}
+.foot{display:flex;justify-content:center;margin-top:18px}
+#meetingScreen.rec .vtabs,#meetingScreen.rec .compose,#meetingScreen.rec .nextbar,#meetingScreen.rec #backBtn,#meetingScreen.rec .mhead .msub{display:none}
+#meetingScreen.rec .mhead input#title{font-size:1.2rem}
+#meetingScreen.rec .transcript{min-height:40vh}
+@media (min-width:861px){.app{padding-block:28px 40px}}
+
+/* ===== v15: profesional, datar, seperti dokumen kerja ===== */
+:root{--r:8px}
+.btn,.chip,.vtabs,.vtabs button,.tabs,.tabs button,.compose textarea,.ask input,.speakers input,.toast{border-radius:8px}
+.chip,.speakers input{border-radius:6px}
+.btn{box-shadow:none}
+.pane,.meta,.concl,.howto{box-shadow:none;border-radius:8px}
+.rec-btn{border-radius:8px;box-shadow:none;letter-spacing:0}
+.rec-btn.on::after{border-radius:8px}
+#leftPane.listening{box-shadow:none}
+.hero::after{display:none}
+.logo{border-radius:8px}
+.startrow{display:flex;flex-direction:column;align-items:center;gap:6px;padding-top:8px}
+.rec-btn.xl{max-width:none;margin-top:0;min-height:4rem;font-size:1.15rem}
+.linkbtn{text-decoration:none;color:var(--accent);font-weight:600}
+.rhead{display:flex;align-items:baseline;justify-content:space-between;border-bottom:2px solid var(--fg);padding-bottom:8px}
+.rhead h2{margin:0;font-family:var(--f-display);font-size:1.1rem;font-weight:600;letter-spacing:-.01em;color:var(--fg)}
+.rhead span{color:var(--muted);font-size:.92rem}
+.mlist{gap:0;margin:0}
+.mrow{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:transparent;border:none;border-bottom:1px solid var(--line);padding:16px 2px;color:var(--fg);min-height:4.2rem}
+.mrow:hover{background:var(--surface-2)}
+.mmain{display:flex;flex-direction:column;gap:3px;min-width:0;flex:1}
+.mmain b{font-weight:600;font-size:1.05rem;letter-spacing:-.01em;overflow-wrap:anywhere}
+.mmain small{color:var(--muted);font-size:.9rem}
+.mstat{flex:none;font-size:.82rem;color:var(--muted);border:1px solid var(--line-strong);border-radius:6px;padding:.2rem .55rem}
+.mstat.ok{color:var(--accent);border-color:var(--accent);font-weight:600}
+.mrow::after{content:"›";color:var(--muted);font-size:1.4rem;flex:none}
+.rempty{padding:28px 0;text-align:center;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:12px}
+.rempty p{margin:0}
+.howto{background:transparent;border:none;border-top:1px solid var(--line);border-radius:0}
+.vtabs{background:transparent;padding:0;border-bottom:1px solid var(--line);border-radius:0;gap:0}
+.vtabs button{border-radius:0;border-bottom:3px solid transparent;margin-bottom:-1px;background:transparent!important;box-shadow:none!important;font-weight:600}
+.vtabs button[aria-selected="true"]{border-bottom-color:var(--accent);color:var(--fg)}
+.mhead input#title{font-size:1.45rem}
+
+/* ===== v17: warna segar — teal, kuning madu, merah rekam ===== */
+.hero{--accent-fg:#fff;background:linear-gradient(135deg,#0d7377 0%,#0a4f5c 100%);color:#fff}
+.logo{background:linear-gradient(135deg,#12908f,#0b5f63);color:#fff}
+header.top .brand{color:var(--accent)}
+header.top .brand .sub{color:var(--mark)}
+.rec-btn{background:linear-gradient(180deg,#ec5a45,#d63a27);box-shadow:0 6px 16px rgb(214 58 39 / .28)}
+.rec-btn.on{background:var(--surface);box-shadow:inset 0 0 0 1.5px var(--rec)}
+.rhead{border-bottom-color:var(--accent)}
+.rhead h2{color:var(--accent)}
+.mrow{border-bottom-color:var(--line)}
+.mrow:hover{background:var(--accent-soft)}
+.mrow::after{color:var(--accent)}
+.mstat{background:var(--surface-2);border-color:transparent}
+.mstat.ok{background:var(--accent-soft);color:var(--accent);border-color:transparent}
+.linkbtn{color:var(--accent)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
+.vtabs button[aria-selected="true"]{color:var(--accent);border-bottom-color:var(--mark)}
+.chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
+.mhead input#title:focus{border-bottom-color:var(--mark)}
+.example-tag{background:var(--mark-soft);color:var(--mark-fg);border-color:transparent}
+.pane{border-color:var(--line)}
+#leftPane.listening{border-color:var(--rec)}
+.howto summary{color:var(--accent)}
+
+/* ===== v18: satu keluarga warna (teal), merah hanya saat merekam ===== */
+header.top .brand .sub{color:var(--mark)}
+.rec-btn{background:linear-gradient(180deg,#12908f,#0b5f63);color:#fff;box-shadow:0 6px 16px rgb(11 95 99 / .25)}
+.rec-btn .dot{background:#fff}
+.rec-btn.on{background:var(--rec-soft);color:var(--rec);box-shadow:inset 0 0 0 1.5px var(--rec)}
+.rec-btn.on .dot{background:var(--rec)}
+.vtabs button[aria-selected="true"]{border-bottom-color:var(--accent)}
+.example-tag{background:var(--accent-soft);color:var(--accent)}
+.mhead input#title:focus{border-bottom-color:var(--accent)}
+.paste-box{display:flex;flex-direction:column;gap:10px;background:var(--surface-2);border-radius:12px;padding:14px}
+.paste-box p{margin:0;font-weight:600}
+.paste-box ol{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:4px}
+.paste-box textarea{border:1px solid var(--line-strong);border-radius:10px;background:var(--surface);padding:.5rem .7rem;resize:vertical;min-height:5rem}
+.paste-box summary{cursor:pointer;font-weight:600}
+</style>
+
+<div class="app">
+  <!-- BERANDA -->
+  <main id="home" class="screen">
+    <header class="top">
+      <div class="brand"><span class="logo" aria-hidden="true"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 8v4M8 5v10M12 7v6M16 9v2"/></svg></span><span>Asisten Meeting <span class="sub">Ari</span></span></div>
+    </header>
+    <section class="startrow">
+      <button class="rec-btn xl" id="homeRec" type="button"><span class="dot"></span><span>Rekam rapat baru</span></button>
+      <button class="linkbtn" id="homeText" type="button">Tulis atau tempel teks</button>
+    </section>
+    <section class="recent" id="recentBox">
+      <div class="rhead"><h2>Rapat yang sudah dilakukan</h2><span id="rcount"></span></div>
+      <div class="mlist" id="mlist"></div>
+      <div class="rempty" id="rempty" hidden>
+        <p>Belum ada rapat tersimpan.</p>
+        <button class="btn" id="homeExample" type="button">Lihat contoh rapat</button>
+      </div>
+    </section>
+    <details class="howto">
+      <summary>Cara pakai</summary>
+      <div class="howto-body">
+        <strong>Meeting tatap muka</strong>
+        <ol><li>Letakkan HP atau laptop di tengah meja.</li><li>Tekan Mulai merekam.</li><li>Selesai? Tekan Berhenti, lalu Buat notulen.</li></ol>
+        <strong>Meeting online (Zoom, Meet, Teams)</strong>
+        <ol><li>Nyalakan transkrip di aplikasi meeting, lalu unduh filenya setelah selesai.</li><li>Di sini, buka meeting baru dan pilih Buka file transkrip.</li></ol>
+      </div>
+    </details>
+  </main>
+
+  <!-- MEETING -->
+  <div id="meetingScreen" class="screen" hidden>
+    <header class="mbar">
+      <button class="btn ghost" id="backBtn" type="button">‹ Beranda</button>
+      <span class="save-state" id="saveState"></span>
+    </header>
+    <section class="mhead">
+      <input id="title" type="text" placeholder="Judul meeting" aria-label="Judul meeting">
+      <div class="msub"><span class="when" id="when"></span><span id="exampleTag" class="example-tag" hidden>Contoh</span></div>
+    </section>
+    <div class="vtabs" role="tablist" id="vtabs">
+      <button type="button" role="tab" id="vtTrans" aria-selected="true">Transkrip</button>
+      <button type="button" role="tab" id="vtNotes" aria-selected="false">Notulen</button>
+      <button type="button" role="tab" id="vtAsk" aria-selected="false">Tanya</button>
+    </div>
+
+    <div class="grid" id="grid" data-mview="transkrip">
+      <section class="pane" id="leftPane" aria-label="Transkrip">
+        <div class="recbar">
+          <button class="rec-btn" id="recBtn" type="button"><span class="dot"></span><span id="recLbl">Mulai merekam</span></button>
+          <span class="live" id="live" hidden aria-live="polite"><span class="wave" id="wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>Mendengarkan</span>
+          <span class="timer" id="timer">00:00</span>
+        </div>
+        <div class="notice" id="dictNotice" hidden></div>
+        <div class="speakers" id="speakers"></div>
+        <div class="transcript" id="transcript" aria-live="polite"></div>
+        <div class="nextbar" id="nextBar" hidden></div>
+        <details class="compose" id="composeD">
+          <summary>Tulis atau buka file transkrip</summary>
+          <div class="compose-in">
+            <textarea id="manual" placeholder="Ketik catatan, atau tempel transkrip dari Zoom/Meet." aria-label="Tambah teks ke transkrip"></textarea>
+            <button class="btn" id="addManual" type="button">Simpan teks</button>
+            <button class="btn" id="importBtn" type="button" title="Buka file transkrip .vtt, .srt, .txt atau .docx">Buka file transkrip</button>
+            <input type="file" id="importFile" accept=".vtt,.srt,.txt,.sbv,.docx,text/plain,text/vtt" hidden>
+          </div>
+        </details>
+      </section>
+
+      <section class="pane" id="rightPane" aria-label="Notulen dan tanya jawab">
+        <div class="view" id="notesView"></div>
+        <div class="view" id="askView" hidden>
+          <div class="chat" id="chat"></div>
+        </div>
+        <form class="ask" id="askForm" hidden>
+          <input id="askInput" type="text" placeholder="Tanya apa saja tentang meeting ini…" aria-label="Pertanyaan" autocomplete="off">
+          <button class="btn primary" type="submit" id="askBtn">Tanya</button>
+        </form>
+        <details class="share" id="shareD">
+          <summary>Bagikan atau simpan</summary>
+          <div class="share-in">
+            <button class="btn" id="copyBtn" type="button">Salin semua</button>
+            <button class="btn" id="dlAudioBtn" type="button" hidden>Unduh suara</button>
+            <button class="btn" id="dlBtn" type="button" hidden>Unduh file</button>
+          </div>
+        </details>
+      </section>
+    </div>
+    <div id="footerTools" class="foot"></div>
+  </div>
+</div>
+<div class="toast" id="toast" hidden></div>
+<div class="story" id="story" hidden role="dialog" aria-modal="true" aria-label="Putar ringkasan meeting">
+  <div class="story-prog" id="storyProg"></div>
+  <div class="story-top"><span id="storyTitle"></span><button class="btn ghost" id="storySpeak" type="button" aria-pressed="false" hidden>Bacakan</button><button class="btn ghost" id="storyClose" type="button">Tutup</button></div>
+  <div class="story-stage" id="storyStage"></div>
+  <div class="story-nav">
+    <button class="btn" id="storyPrev" type="button" aria-label="Sebelumnya">‹ Sebelumnya</button>
+    <button class="btn" id="storyPause" type="button">Jeda</button>
+    <button class="btn primary" id="storyNext" type="button" aria-label="Berikutnya">Berikutnya ›</button>
+  </div>
+</div>
+
+<script>
+(() => {
+  "use strict";
+  const $ = (id) => document.getElementById(id);
+  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+  const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+  const pad = (n) => String(n).padStart(2, "0");
+  const hhmm = (ms) => { const d = new Date(ms); return pad(d.getHours()) + ":" + pad(d.getMinutes()); };
+  const fmtDate = (ms) => new Date(ms).toLocaleString("id-ID", { weekday: "short", day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+
+  /* ---------- state ---------- */
+  let meetings = {};          // id -> meeting
+  let cur = null;             // current meeting object
+  let store = null;           // {save(m), del(id)}
+  let dict = null, sample = null, downloads = null;
+  let partialText = "";
+  let recording = false, recStart = 0, timerInt = null, wakeLock = null;
+  let noLang = false;
+  let activeTab = "notes";
+  let busyNotes = false, busyAsk = false;
+  let lastMode = "live";
+  try { lastMode = localStorage.getItem("asisten-meeting-mode") || "live"; } catch {}
+  let guideClosed = {};
+  try { guideClosed = JSON.parse(localStorage.getItem("asisten-meeting-guide") || "{}"); } catch {}
+
+  /* ---------- transcript file parsing (Zoom .vtt, Teams .vtt/.docx, Meet .txt, .srt, "Nama: teks") ---------- */
+  function tsToMs(s) { const p = s.replace(",", ".").split(":").map(Number); let sec = 0; for (const x of p) sec = sec * 60 + x; return Math.round(sec * 1000); }
+  function parseTranscript(raw) {
+    const text = raw.replace(/\r/g, "").replace(/^﻿/, "");
+    const out = [];
+    const push = (pos, sp, tx) => {
+      tx = (tx || "").replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim(); if (!tx) return;
+      const last = out[out.length - 1];
+      if (last && sp && last.speaker === sp && last.text.length < 700) last.text += " " + tx;
+      else out.push({ pos, speaker: sp || null, text: tx });
+    };
+    const cue = /(\d{1,2}:\d{2}(?::\d{2})?[.,]\d{1,3})\s*-->\s*\S+/;
+    if (/^WEBVTT/.test(text) || cue.test(text)) {
+      for (const block of text.split(/\n\s*\n/)) {
+        const lines = block.split("\n"); const i = lines.findIndex((l) => cue.test(l)); if (i < 0) continue;
+        const pos = { off: tsToMs(lines[i].match(cue)[1]) };
+        let body = lines.slice(i + 1).join(" ").trim(); let sp = null;
+        const v = body.match(/<v\s+([^>]+)>/);
+        if (v) { sp = v[1].trim(); body = body.replace(/<\/?v[^>]*>/g, ""); }
+        else { const m = body.match(/^([^:]{1,40}):\s+(.+)$/); if (m) { sp = m[1].trim(); body = m[2]; } }
+        push(pos, sp, body);
+      }
+      return out;
+    }
+    const lines = text.split("\n").map((l) => l.trim());
+    const lineRe = /^\[?(\d{1,2}:\d{2}(?::\d{2})?)\]?\s*(?:-\s*)?(?:From\s+|Dari\s+)?([^:]{1,40}?)(?:\s+(?:to|ke)\s+[^:]+)?:\s+(.+)$/i;
+    const nameRe = /^([^:]{1,40}):\s+(.+)$/;
+    const hdrRe = /^(.{1,40}?)\s+(\d{1,2}:\d{2}(?::\d{2})?)$/;
+    const timeOnly = /^\d{1,2}:\d{2}(:\d{2})?$/;
+    // Google Meet style: a speaker's name alone on its own line, repeated through the file
+    const counts = {};
+    lines.forEach((l, k) => { if (l && l.length <= 40 && l.split(" ").length <= 5 && !/[.?!,:;]$/.test(l) && lines[k + 1]) counts[l] = (counts[l] || 0) + 1; });
+    let sp = null, pos = null;
+    for (const l of lines) {
+      if (!l) continue;
+      let m;
+      if ((m = l.match(lineRe))) { const two = m[1].split(":").length === 2; push(two ? { clock: tsToMs(m[1]) * 60 } : (tsToMs(m[1]) > 6 * 3600000 ? { clock: tsToMs(m[1]) } : { off: tsToMs(m[1]) }), m[2].trim(), m[3]); continue; }
+      if (timeOnly.test(l)) { pos = { off: tsToMs(l) }; continue; }
+      if ((m = l.match(hdrRe)) && /\p{L}/u.test(m[1]) && !/[.?!]$/.test(m[1])) { sp = m[1].trim(); pos = { off: tsToMs(m[2]) }; continue; }
+      if ((m = l.match(nameRe))) { push(pos, m[1].trim(), m[2]); continue; }
+      const titleCase = l.split(" ").length <= 4 && !/[.?!,:;]$/.test(l) && l.split(" ").every((w) => /^\p{Lu}/u.test(w));
+      if (counts[l] >= 2 || (titleCase && counts[l])) { sp = l; continue; }
+      push(pos, sp, l);
+    }
+    return out;
+  }
+  function importParsed(items, fileTitle) {
+    if (!items.length) { toast("Tidak ada teks yang bisa dibaca dari file itu"); return; }
+    if (cur.segments.length) { cur = blankMeeting(); cur.mode = "online"; meetings[cur.id] = cur; }
+    if (!cur.title && fileTitle) cur.title = fileTitle.replace(/\.[^.]+$/, "").slice(0, 140);
+    const day = new Date(cur.createdAt); day.setHours(0, 0, 0, 0);
+    let lastTs = cur.createdAt;
+    for (const it of items) {
+      let ts = lastTs;
+      if (it.pos && it.pos.clock != null) ts = day.getTime() + it.pos.clock;
+      else if (it.pos && it.pos.off != null) ts = cur.createdAt + it.pos.off;
+      lastTs = ts;
+      const speaker = (it.speaker || cur.active).slice(0, 40);
+      if (!cur.speakers.includes(speaker) && cur.speakers.length < 30) cur.speakers.push(speaker);
+      cur.segments.push({ ts, lastTs: ts, speaker, text: it.text });
+    }
+    touch(true); renderAll();
+    toast(items.length + " bagian percakapan diimpor");
+  }
+
+  function blankMeeting() {
+    const now = Date.now();
+    return { id: uid(), mode: lastMode, title: "", createdAt: now, updatedAt: now, speakers: ["Saya"], active: "Saya", segments: [], notes: null, notesAt: 0, chat: [], example: false };
+  }
+
+  function toast(msg) {
+    const t = $("toast"); t.textContent = msg; t.hidden = false;
+    clearTimeout(toast._t); toast._t = setTimeout(() => (t.hidden = true), 3200);
+  }
+
+  /* ---------- storage ---------- */
+  const LS = "asisten-meeting-v1";
+  const lsStore = {
+    loadAll() { try { return JSON.parse(localStorage.getItem(LS) || "{}"); } catch { return {}; } },
+    save(m) { try { const all = lsStore.loadAll(); all[m.id] = m; localStorage.setItem(LS, JSON.stringify(all)); } catch {} return Promise.resolve(); },
+    del(id) { try { const all = lsStore.loadAll(); delete all[id]; localStorage.setItem(LS, JSON.stringify(all)); } catch {} return Promise.resolve(); }
+  };
+
+  let saveTimer = null;
+  function touch(immediate) {
+    if (!cur) return;
+    try { renderSteps(); } catch {}
+    cur.updatedAt = Date.now();
+    meetings[cur.id] = cur;
+    $("saveState").textContent = "Menyimpan…";
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(doSave, immediate ? 50 : 2500);
+  }
+  let saving = false, saveAgain = false;
+  async function doSave() {
+    if (!cur || cur.example && !cur.segments.length) return;
+    if (saving) { saveAgain = true; return; }
+    saving = true;
+    const m = JSON.parse(JSON.stringify(cur));
+    try {
+      lsStore.save(m);
+      if (store) await store.save(m);
+      $("saveState").textContent = "Tersimpan " + hhmm(Date.now());
+    } catch (e) {
+      $("saveState").textContent = "Tersimpan di perangkat ini saja";
+    }
+    saving = false;
+    if (saveAgain) { saveAgain = false; doSave(); }
+    try { renderHome(); } catch {}
+  }
+
+  /* ---------- rendering ---------- */
+  function renderHome() {
+    const box = $("mlist"); box.textContent = "";
+    const list = Object.values(meetings).filter((m) => m.segments && m.segments.length).sort((a, b) => b.createdAt - a.createdAt);
+    $("rempty").hidden = list.length > 0; $("rcount").textContent = list.length ? list.length + " rapat" : "";
+    $("homeExample").hidden = Object.values(meetings).some((m) => m.example);
+    for (const m of list) {
+      const c = el("button", "mrow"); c.type = "button";
+      const left = el("div", "mmain");
+      left.append(el("b", null, m.title || "Rapat tanpa judul"));
+      const last0 = m.segments[m.segments.length - 1];
+      const mins = Math.max(1, Math.round(((last0.lastTs || last0.ts) - m.segments[0].ts) / 60000));
+      left.append(el("small", null, fmtDate(m.createdAt) + " · " + (mins >= 60 ? Math.floor(mins / 60) + " jam " + (mins % 60) + " menit" : mins + " menit") + (m.example ? " · Contoh" : "")));
+      const st = el("span", m.notes ? "mstat ok" : "mstat", m.notes ? "Notulen siap" : "Belum ada notulen");
+      st.style.alignSelf="flex-start"; st.style.marginTop="6px"; left.append(st); c.append(left);
+      c.addEventListener("click", () => openMeeting(m.id));
+      box.append(c);
+    }
+  }
+  function showScreen(n) {
+    $("home").hidden = n !== "home"; $("meetingScreen").hidden = n !== "meeting";
+    window.scrollTo(0, 0);
+    if (n === "home") renderHome();
+  }
+  function openMeeting(id, view) {
+    if (recording) { toast("Hentikan rekaman dulu"); return; }
+    cur = meetings[id]; partialText = ""; showNotice(""); addingSpeaker = false;
+    renderAll(); showScreen("meeting");
+    setView(view || (cur.notes ? "notulen" : "transkrip"));
+  }
+  function newMeeting() {
+    if (recording) { toast("Hentikan rekaman dulu"); return; }
+    cur = blankMeeting(); meetings[cur.id] = cur; partialText = ""; showNotice(""); addingSpeaker = false;
+    renderAll(); showScreen("meeting"); setView("transkrip");
+  }
+
+  function renderMeta() {
+    try { updateAudioBtn(); } catch {}
+    $("title").value = cur.title || "";
+    $("when").textContent = fmtDate(cur.createdAt);
+    $("exampleTag").hidden = !cur.example;
+  }
+
+  $("importBtn").addEventListener("click", () => $("importFile").click());
+  let mammothP = null;
+  function loadMammoth() {
+    if (window.mammoth) return Promise.resolve(window.mammoth);
+    if (!mammothP) mammothP = new Promise((res, rej) => {
+      const s = document.createElement("script");
+      s.src = "https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js";
+      s.onload = () => (window.mammoth ? res(window.mammoth) : rej());
+      s.onerror = () => { mammothP = null; rej(); };
+      document.head.append(s);
+    });
+    return mammothP;
+  }
+  $("importFile").addEventListener("change", async () => {
+    const f = $("importFile").files[0]; $("importFile").value = "";
+    if (!f) return;
+    if (recording) { toast("Hentikan rekaman dulu sebelum impor"); return; }
+    try {
+      let text;
+      if (/\.docx$/i.test(f.name)) {
+        toast("Membaca file Word…");
+        const m = await loadMammoth();
+        text = (await m.extractRawText({ arrayBuffer: await f.arrayBuffer() })).value;
+      } else text = await f.text();
+      importParsed(parseTranscript(text), f.name);
+    } catch {
+      toast("File tidak bisa dibaca. Coba simpan sebagai .txt lalu impor lagi.");
+    }
+  });
+
+  let addingSpeaker = false;
+  function renderSpeakers() {
+    const box = $("speakers"); box.textContent = "";
+    box.append(el("span", "lbl", "Yang bicara:"));
+    for (const s of cur.speakers) {
+      const b = el("button", "chip", s); b.type = "button";
+      b.setAttribute("aria-pressed", String(s === cur.active));
+      b.addEventListener("click", () => { cur.active = s; renderSpeakers(); touch(); });
+      box.append(b);
+    }
+    if (!addingSpeaker) {
+      const addB = el("button", "chip add", "+ Tambah"); addB.type = "button";
+      addB.addEventListener("click", () => { addingSpeaker = true; renderSpeakers(); const i = $("newSpeaker"); if (i) i.focus(); });
+      box.append(addB); return;
+    }
+    const inp = el("input"); inp.id = "newSpeaker"; inp.placeholder = "Nama peserta"; inp.setAttribute("aria-label", "Tambah peserta");
+    const okB = el("button", "chip add", "Simpan"); okB.type = "button";
+    const addSp = () => { const v = inp.value.trim().slice(0, 40); addingSpeaker = false; if (v && !cur.speakers.includes(v)) { cur.speakers.push(v); cur.active = v; touch(); toast(v + " ditambahkan"); } renderSpeakers(); };
+    inp.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); addSp(); } });
+    okB.addEventListener("click", addSp);
+    box.append(inp, okB);
+  }
+
+  function renderNextBar() {
+    const n = $("nextBar"); n.textContent = "";
+    const show = !recording && cur.segments.length;
+    n.hidden = !show; if (!show) return;
+    const b = el("button", "btn primary", cur.notes ? "Lihat notulen" : "Selesai? Buat notulen"); b.type = "button";
+    b.addEventListener("click", () => setView("notulen"));
+    n.append(b);
+  }
+  function renderTranscript() {
+    const box = $("transcript"); box.textContent = "";
+    if (recording && !cur.segments.length && !partialText) {
+      const e = el("div", "listening-empty");
+      const w = el("span", "wave"); for (let k = 0; k < 7; k++) w.append(el("i")); e.append(w);
+      e.append(el("strong", null, "Sedang mendengarkan"));
+      e.append(el("span", null, "Silakan mulai bicara. Kata-kata akan muncul di sini."));
+      box.append(e); return;
+    }
+    if (!cur.segments.length && !partialText) {
+      const e = el("div", "empty");
+      e.append(el("strong", null, "Belum ada percakapan"));
+      e.append(el("span", null, "Tekan Mulai merekam di atas, lalu bicara. Tulisan akan muncul di sini."));
+      box.append(e);
+      return;
+    }
+    cur.segments.forEach((s, i) => {
+      const row = el("div", "seg");
+      row.append(el("span", "ts", hhmm(s.ts)));
+      row.append(el("span", "who", s.speaker));
+      const t = el("div", "txt", s.text.trim());
+      t.contentEditable = "true"; t.spellcheck = false;
+      t.addEventListener("blur", () => {
+        const v = t.textContent.trim();
+        if (v !== s.text.trim()) { if (v) s.text = v; else cur.segments.splice(i, 1); touch(); renderTranscript(); }
+      });
+      row.append(t);
+      if (s.a && audioOn) row.append(clipButton(s));
+      box.append(row);
+    });
+    if (partialText) {
+      const row = el("div", "seg");
+      row.append(el("span", "ts", hhmm(Date.now())));
+      row.append(el("span", "who", cur.active));
+      row.append(el("div", "txt partial", partialText));
+      box.append(row);
+    }
+    if (recording || renderTranscript.stick) box.scrollTop = box.scrollHeight;
+  }
+
+  function addText(text, speaker, ts, clip) {
+    if (!text || !text.trim()) return;
+    const now = ts || Date.now();
+    const last = cur.segments[cur.segments.length - 1];
+    const sameRun = last && last.speaker === speaker && now - last.lastTs < 45000 && last.text.length < 700 && (!clip || !last.a || last.a.r === clip.r);
+    if (sameRun) {
+      last.text += text; last.lastTs = now;
+      if (clip) { if (last.a) { last.a.s = Math.min(last.a.s, clip.s); last.a.e = Math.max(last.a.e, clip.e); } else last.a = { ...clip }; }
+    } else cur.segments.push({ ts: now, lastTs: now, speaker, text: text.replace(/^\s+/, ""), ...(clip ? { a: { ...clip } } : {}) });
+    touch();
+  }
+
+  function renderNotes() {
+    const v = $("notesView"); v.textContent = "";
+    const wrap = el("div", "notes" + (animateNotes ? " animate" : ""));
+    animateNotes = false;
+    let idx = 0;
+    const actions = el("div", "notes-actions");
+    const gen = el("button", "btn primary", busyNotes ? "Menyusun notulen…" : (cur.notes ? "Perbarui notulen" : "Buat notulen dari transkrip"));
+    gen.type = "button"; gen.disabled = busyNotes || !cur.segments.length;
+    gen.addEventListener("click", makeNotes);
+    actions.append(gen);
+    if (cur.notes) {
+      const play = el("button", "btn play-btn"); play.type = "button";
+      play.innerHTML = '<svg viewBox="0 0 14 14" aria-hidden="true"><path d="M3 1.5v11l9-5.5z" fill="currentColor"/></svg>';
+      play.append(document.createTextNode("Putar ringkasan"));
+      play.addEventListener("click", openStory);
+      actions.append(play);
+    }
+    if (cur.notes && cur.notesAt) actions.append(el("span", "stamp", "Disusun " + hhmm(cur.notesAt)));
+    wrap.append(actions);
+
+    if (cur.notes && cur.notes.lokal) wrap.append(el("p", "stamp", "Disusun otomatis dari isi transkrip. Periksa kembali bila ada yang kurang tepat."));
+
+    if (!cur.notes) {
+      const e = el("div", "empty");
+      e.append(el("strong", null, "Notulen muncul di sini"));
+      e.append(el("span", null, "Setelah ada transkrip, asisten menyusun ringkasan, poin penting, keputusan, serta daftar perintah dan tugas lengkap dengan penanggung jawab dan tenggat."));
+      wrap.append(e); v.append(wrap); return;
+    }
+    const n = cur.notes;
+    const ICON = {
+      sum: "M4 6h16M4 12h16M4 18h10", flag: "M5 21V4m0 0h11l-2 4 2 4H5", ok: "M8 12.5l3 3 5-6M12 21a9 9 0 100-18 9 9 0 000 18z",
+      task: "M9 6h11M9 12h11M9 18h11M4 6.5l1.2 1.2L7.5 5M4 12.5l1.2 1.2L7.5 11M4 18.5l1.2 1.2L7.5 17", hash: "M5 9h14M5 15h14M10 4L8 20M16 4l-2 16",
+      info: "M12 21a9 9 0 100-18 9 9 0 000 18zM12 11v5M12 8h.01", ask: "M12 21a9 9 0 100-18 9 9 0 000 18zM9.6 9.4a2.6 2.6 0 115 .8c0 1.5-2.6 1.9-2.6 3.3M12 17h.01",
+      flow: "M12 21a9 9 0 100-18 9 9 0 000 18zM12 7v5l3 2", users: "M10 11a3.5 3.5 0 100-7 3.5 3.5 0 000 7zM3.5 20v-1a4 4 0 014-4h5a4 4 0 014 4v1M17 4.6a3.5 3.5 0 010 6.3M20.5 20v-1a4 4 0 00-2.5-3.7"
+    };
+    const svg = (k) => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + ICON[k] + '"/></svg>';
+    const sec = (title, node, icon, count, cls) => {
+      const s = el("section", "nsec anim" + (cls ? " " + cls : "")); s.style.setProperty("--i", ++idx);
+      const h = el("div", "nh"); const ic = el("span", "ni"); ic.innerHTML = svg(icon || "sum");
+      h.append(ic, el("h3", null, title)); if (count) h.append(el("span", "nc", String(count)));
+      s.append(h, node); wrap.append(s);
+    };
+    const initials = (nm) => (String(nm || "?").trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join("") || "?").toUpperCase();
+
+    // kartu judul
+    const st = stats();
+    const hero = el("section", "hero anim"); hero.style.setProperty("--i", idx);
+    hero.append(el("span", "kick", "Notulen rapat"));
+    hero.append(el("h2", null, cur.title || "Meeting tanpa judul"));
+    hero.append(el("p", "hmeta", fmtDate(cur.createdAt)));
+    const hs = el("div", "hstats");
+    const stat = (val, lbl) => { const d = el("div", "hstat"); const b = el("b", null, "0"); b.dataset.to = val; d.append(b, el("span", null, lbl)); hs.append(d); };
+    stat(st.minutes, "menit"); stat(st.people, "pembicara"); stat(n.keputusan?.length || 0, "keputusan"); stat(n.tugas?.length || 0, "tugas");
+    hero.append(hs);
+    if (n.peserta && n.peserta.length) { const pc = el("div", "pchips"); n.peserta.slice(0, 10).forEach((x) => pc.append(el("span", null, x))); hero.append(pc); }
+    wrap.append(hero);
+
+    // kesimpulan
+    if (n.kesimpulan) {
+      const c = el("section", "concl anim"); c.style.setProperty("--i", ++idx);
+      const ch = el("div", "nh"); const ci = el("span", "ni"); ci.innerHTML = svg("flag"); ch.append(ci, el("h3", null, "Kesimpulan rapat"));
+      c.append(ch, el("p", null, n.kesimpulan)); wrap.append(c);
+    } else sec("Kesimpulan rapat", el("p", "stamp", "Tekan Perbarui notulen untuk membuat kesimpulan rapat."), "flag");
+
+    if (n.ringkasan) sec("Ringkasan", el("p", "prose", n.ringkasan), "sum");
+
+    // tugas
+    if (n.tugas && n.tugas.length) {
+      const box = el("div", "tasks");
+      const prog = el("div", "tprog"); const pl = el("span"); const pb = el("div", "pbar"); const pf = el("i"); pb.append(pf); prog.append(pl, pb);
+      const upd = () => { const d = n.tugas.filter((k) => k.selesai).length; pl.textContent = d + " dari " + n.tugas.length + " selesai"; pf.style.width = (d / n.tugas.length * 100) + "%"; };
+      box.append(prog);
+      n.tugas.forEach((k) => {
+        const row = el("label", "task" + (k.selesai ? " done" : ""));
+        const cb = el("input"); cb.type = "checkbox"; cb.checked = !!k.selesai;
+        cb.addEventListener("change", () => { k.selesai = cb.checked; row.classList.toggle("done", cb.checked); upd(); touch(); });
+        const body = el("div", "tb"); body.append(el("span", "t", k.tugas || ""));
+        const m = el("div", "m");
+        if (k.penanggungJawab) { const w = el("span", "who"); w.append(el("i", isMe(k.penanggungJawab) ? "av me" : "av", initials(k.penanggungJawab)), document.createTextNode(k.penanggungJawab)); m.append(w); }
+        if (k.tenggat) m.append(el("span", "due", "Tenggat " + k.tenggat));
+        if (k.pemberiPerintah) m.append(el("span", "frm", "Dari " + k.pemberiPerintah));
+        if (m.childNodes.length) body.append(m);
+        row.append(cb, body); box.append(row);
+      });
+      upd();
+      sec("Perintah & tugas", box, "task", n.tugas.length);
+    }
+
+    // keputusan
+    if (n.keputusan && n.keputusan.length) {
+      const u = el("ul", "ticks"); n.keputusan.forEach((x) => { const li = el("li"); const ic = el("span", "tk"); ic.innerHTML = svg("ok"); li.append(ic, el("span", null, String(x))); u.append(li); });
+      sec("Keputusan", u, "ok", n.keputusan.length);
+    }
+
+    // angka
+    if (n.angkaDanTanggal && n.angkaDanTanggal.length) {
+      const g = el("div", "datas");
+      n.angkaDanTanggal.forEach((x) => {
+        const t = String(x), mt = t.match(/(?:Rp\.?\s?|US\$|\$)?\d[\d.,]*(?:\s?(?:%|ribu|juta|miliar|ton|dolar|GAR|hari|minggu|bulan|jam|menit))?/i);
+        const d = el("div", "data");
+        if (mt && mt[0].length <= 18) { d.append(el("b", null, mt[0].trim())); d.append(el("span", null, t)); }
+        else { const ic = el("span", "di"); ic.innerHTML = svg("hash"); d.append(ic, el("span", null, t)); }
+        g.append(d);
+      });
+      sec("Angka, tanggal & data", g, "hash", n.angkaDanTanggal.length);
+    }
+
+    // alur
+    if (n.topik && n.topik.length) {
+      const tl = el("div", "timeline");
+      n.topik.forEach((t, i) => {
+        const it = el("div", "tl-item anim"); it.style.setProperty("--i", idx + 1 + i);
+        if (t.jam) it.append(el("span", "tm", t.jam));
+        it.append(el("span", "tt", t.judul || ""));
+        if (t.isi) it.append(el("span", "tx", t.isi));
+        tl.append(it);
+      });
+      sec("Alur pembahasan", tl, "flow", n.topik.length); idx += n.topik.length;
+    } else sec("Alur pembahasan", el("p", "stamp", "Tekan Perbarui notulen untuk membuat alur pembahasan per topik."), "flow");
+
+    if (n.poinPenting && n.poinPenting.length) {
+      const u = el("ul", "dots"); n.poinPenting.forEach((x) => u.append(el("li", null, String(x))));
+      sec("Info penting", u, "info", n.poinPenting.length);
+    }
+
+    if (n.pertanyaanTerbuka && n.pertanyaanTerbuka.length) {
+      const u = el("ul", "opens"); n.pertanyaanTerbuka.forEach((x) => u.append(el("li", null, String(x))));
+      sec("Belum selesai", u, "ask", n.pertanyaanTerbuka.length);
+    }
+
+    if (st.share.length > 1) {
+      const sh = el("div", "share");
+      for (const s of st.share) {
+        const row = el("div", "share-row");
+        const bar = el("div", "bar"); const fillEl = el("i"); fillEl.dataset.w = s.pct; bar.append(fillEl);
+        const nm = el("span", "nm"); nm.append(el("i", isMe(s.name) ? "av me" : "av", initials(s.name)), document.createTextNode(s.name));
+        row.append(nm, bar, el("span", "pc", s.pct + "%"));
+        sh.append(row);
+      }
+      sec("Porsi bicara", sh, "users");
+    }
+    v.append(wrap);
+    runCounters(wrap);
+  }
+
+  /* ---------- numbers & motion helpers ---------- */
+  let animateNotes = true;
+  const reduceMotion = () => window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function stats() {
+    const segs = cur.segments;
+    let minutes = 0;
+    if (segs.length) { const a = Math.min(...segs.map((s) => s.ts)); const b = Math.max(...segs.map((s) => s.lastTs || s.ts)); minutes = Math.max(1, Math.round((b - a) / 60000)); }
+    const words = {}; let total = 0;
+    for (const s of segs) { const w = s.text.trim().split(/\s+/).filter(Boolean).length; words[s.speaker] = (words[s.speaker] || 0) + w; total += w; }
+    const share = Object.entries(words).sort((x, y) => y[1] - x[1]).map(([name, w]) => ({ name, pct: total ? Math.round((w / total) * 100) : 0 }));
+    return { minutes, people: Object.keys(words).length, share };
+  }
+  function runCounters(root) {
+    const nums = root.querySelectorAll("[data-to]");
+    const bars = root.querySelectorAll("[data-w]");
+    if (reduceMotion() || !root.classList.contains("animate")) {
+      nums.forEach((b) => (b.textContent = b.dataset.to));
+      bars.forEach((b) => { b.style.transition = "none"; b.style.width = b.dataset.w + "%"; });
+      return;
+    }
+    requestAnimationFrame(() => bars.forEach((b) => (b.style.width = b.dataset.w + "%")));
+    const t0 = performance.now(), dur = 900;
+    const step = (now) => {
+      const k = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - k, 3);
+      nums.forEach((b) => (b.textContent = String(Math.round(Number(b.dataset.to) * e))));
+      if (k < 1) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  }
+
+  /* ---------- story player ---------- */
+  let story = { slides: [], i: 0, timer: null, started: 0, remaining: 0, paused: false };
+  const isMe = (name) => /^(saya|aku|me)$/i.test((name || "").trim());
+  function buildSlides() {
+    const n = cur.notes, st = stats(), S = [];
+    const words = (s) => String(s || "").split(/\s+/).length;
+    S.push({ dur: 5000, render(c) {
+      c.append(el("span", "eyebrow", "Meeting · " + fmtDate(cur.createdAt)));
+      c.append(el("h2", null, cur.title || "Meeting tanpa judul"));
+      const g = el("div", "stats");
+      for (const [v, l, hot] of [[st.minutes, "menit"], [st.people, "pembicara"], [n.keputusan?.length || 0, "keputusan"], [n.tugas?.length || 0, "tugas", true]]) {
+        const d = el("div", "stat" + (hot && v ? " hot" : "")); const b = el("b", null, "0"); b.dataset.to = v; d.append(b, el("span", null, l)); g.append(d);
+      }
+      c.append(g); return g;
+    } });
+    if (n.ringkasan) S.push({ dur: Math.min(16000, Math.max(6000, words(n.ringkasan) * 320)), render(c) {
+      c.append(el("span", "eyebrow", "Intinya"));
+      c.append(el("p", "big", n.ringkasan));
+    } });
+    if (n.topik?.length) S.push({ dur: Math.min(18000, 3500 + n.topik.length * 2200), render(c) {
+      c.append(el("span", "eyebrow", "Alur pembahasan"));
+      c.append(el("h2", null, n.topik.length + " topik dibahas"));
+      const ul = el("ul", "story-list");
+      n.topik.forEach((t, i) => { const li = el("li"); li.style.setProperty("--i", i); const num = el("span", "n", t.jam || String(i + 1)); const body = el("span", null, t.judul || ""); if (t.isi) body.append(el("span", "sub", t.isi)); li.append(num, body); ul.append(li); });
+      c.append(ul);
+    } });
+    if (n.keputusan?.length) S.push({ dur: Math.min(18000, 3500 + n.keputusan.length * 2600), render(c) {
+      c.append(el("span", "eyebrow", "Keputusan"));
+      c.append(el("h2", null, n.keputusan.length === 1 ? "Satu hal sudah disepakati" : n.keputusan.length + " hal sudah disepakati"));
+      const ul = el("ul", "story-list");
+      n.keputusan.forEach((k, i) => { const li = el("li"); li.style.setProperty("--i", i); li.append(el("span", "n", "✓"), el("span", null, k)); ul.append(li); });
+      c.append(ul);
+    } });
+    if (n.tugas?.length) {
+      const mine = n.tugas.filter((k) => isMe(k.penanggungJawab));
+      if (mine.length) S.push({ dur: Math.min(18000, 4000 + mine.length * 3000), render(c) {
+        c.append(el("span", "eyebrow", "Tugas kamu"));
+        c.append(el("h2", null, mine.length === 1 ? "Ada 1 tugas untukmu" : "Ada " + mine.length + " tugas untukmu"));
+        c.append(taskList(mine, true));
+      } });
+      const others = n.tugas.filter((k) => !isMe(k.penanggungJawab));
+      if (others.length) S.push({ dur: Math.min(20000, 4000 + others.length * 2600), render(c) {
+        c.append(el("span", "eyebrow", "Tugas tim"));
+        c.append(el("h2", null, "Siapa mengerjakan apa"));
+        c.append(taskList(others, false));
+      } });
+    }
+    if (n.angkaDanTanggal?.length) S.push({ dur: Math.min(18000, 3500 + n.angkaDanTanggal.length * 2400), render(c) {
+      c.append(el("span", "eyebrow", "Angka & tanggal penting"));
+      const ul = el("ul", "story-list");
+      n.angkaDanTanggal.forEach((k, i) => { const li = el("li"); li.style.setProperty("--i", i); li.append(el("span", "n", "#"), el("span", null, k)); ul.append(li); });
+      c.append(ul);
+    } });
+    if (n.pertanyaanTerbuka?.length) S.push({ dur: Math.min(16000, 3500 + n.pertanyaanTerbuka.length * 2400), render(c) {
+      c.append(el("span", "eyebrow", "Belum selesai"));
+      c.append(el("h2", null, "Perlu ditindaklanjuti"));
+      const ul = el("ul", "story-list");
+      n.pertanyaanTerbuka.forEach((k, i) => { const li = el("li"); li.style.setProperty("--i", i); li.append(el("span", "n", "?"), el("span", null, k)); ul.append(li); });
+      c.append(ul);
+    } });
+    if (n.kesimpulan) S.push({ dur: Math.min(16000, Math.max(6000, words(n.kesimpulan) * 320)), render(c) {
+      c.append(el("span", "eyebrow", "Kesimpulan rapat"));
+      c.append(el("p", "big conclusion", n.kesimpulan));
+    } });
+    return S;
+  }
+  function taskList(arr, mine) {
+    const ul = el("ul", "story-list");
+    arr.forEach((k, i) => {
+      const li = el("li", mine ? "mine" : ""); li.style.setProperty("--i", i);
+      const body = el("span", null, k.tugas);
+      const meta = [mine ? "" : (k.penanggungJawab || "Belum ada PJ"), k.tenggat ? "Tenggat: " + k.tenggat : "", k.pemberiPerintah ? "Dari: " + k.pemberiPerintah : ""].filter(Boolean).join(" · ");
+      if (meta) body.append(el("span", "sub", meta));
+      li.append(el("span", "n", String(i + 1)), body); ul.append(li);
+    });
+    return ul;
+  }
+  function openStory() {
+    if (!cur.notes) return;
+    story.slides = buildSlides(); story.i = 0; story.paused = false;
+    $("storyTitle").textContent = cur.title || "Ringkasan meeting";
+    $("story").hidden = false; $("story").classList.remove("paused"); $("storyPause").textContent = "Jeda";
+    document.addEventListener("keydown", storyKeys);
+    showSlide();
+  }
+  function closeStory() {
+    clearTimeout(story.timer); $("story").hidden = true; stopSpeech();
+    document.removeEventListener("keydown", storyKeys);
+  }
+  function showSlide() {
+    clearTimeout(story.timer);
+    const sl = story.slides[story.i];
+    const prog = $("storyProg"); prog.textContent = "";
+    story.slides.forEach((s, k) => {
+      const sp = el("span", k < story.i ? "done" : k === story.i ? "now" : ""); sp.append(el("i"));
+      if (k === story.i) sp.style.setProperty("--dur", (speakOn ? 600000 : sl.dur * PACE) + "ms");
+      prog.append(sp);
+    });
+    const stage = $("storyStage"); stage.textContent = ""; stage.scrollTop = 0;
+    const card = el("div", "story-card");
+    sl.render(card);
+    [...card.children].forEach((ch, k) => ch.style.setProperty("--i", k));
+    stage.append(card);
+    card.classList.add("animate"); runCounters(card);
+    $("storyPrev").disabled = story.i === 0;
+    $("storyNext").textContent = story.i === story.slides.length - 1 ? "Selesai" : "Berikutnya ›";
+    story.remaining = sl.dur * PACE; story.started = performance.now();
+    if (speakOn) { speakCard(card); }
+    else if (!story.paused) story.timer = setTimeout(nextSlide, story.remaining);
+  }
+  function nextSlide() { if (story.i < story.slides.length - 1) { story.i++; showSlide(); } else closeStory(); }
+  function prevSlide() { if (story.i > 0) { story.i--; showSlide(); } }
+  function togglePause() {
+    story.paused = !story.paused;
+    $("story").classList.toggle("paused", story.paused);
+    $("storyPause").textContent = story.paused ? "Lanjut" : "Jeda";
+    if (speakOn) { try { story.paused ? speechSynthesis.pause() : speechSynthesis.resume(); } catch {} return; }
+    if (story.paused) { clearTimeout(story.timer); story.remaining -= performance.now() - story.started; }
+    else { story.started = performance.now(); story.timer = setTimeout(nextSlide, Math.max(300, story.remaining)); }
+  }
+  function storyKeys(e) {
+    if (e.key === "ArrowRight") nextSlide();
+    else if (e.key === "ArrowLeft") prevSlide();
+    else if (e.key === " ") { e.preventDefault(); togglePause(); }
+    else if (e.key === "Escape") closeStory();
+  }
+  $("storyNext").addEventListener("click", nextSlide);
+  $("storyPrev").addEventListener("click", prevSlide);
+  $("storyPause").addEventListener("click", togglePause);
+  $("storyClose").addEventListener("click", closeStory);
+
+  /* read-aloud for the story (browser voice, no AI quota) */
+  const PACE = 1.6;
+  let speakOn = false, speakGen = 0;
+  const canSpeak = (() => { try { return "speechSynthesis" in window && typeof SpeechSynthesisUtterance === "function"; } catch { return false; } })();
+  $("storySpeak").hidden = !canSpeak;
+  function stopSpeech() { speakGen++; try { speechSynthesis.cancel(); } catch {} }
+  function speakCard(card) {
+    stopSpeech(); const gen = speakGen;
+    const parts = [...card.querySelectorAll(".eyebrow, h2, .big, .story-list li, .stat")].map((e) => e.textContent.replace(/\s+/g, " ").trim()).filter(Boolean);
+    const text = parts.join(". ").replace(/\.\s*\./g, ".");
+    try {
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = "id-ID"; u.rate = 0.9;
+      const v = speechSynthesis.getVoices().find((x) => /^id|^in/i.test(x.lang)); if (v) u.voice = v;
+      u.onend = () => { if (gen === speakGen && speakOn && !$("story").hidden) story.timer = setTimeout(nextSlide, 900); };
+      u.onerror = () => { if (gen === speakGen) story.timer = setTimeout(nextSlide, story.remaining); };
+      speechSynthesis.speak(u);
+      if (story.paused) speechSynthesis.pause();
+    } catch { story.timer = setTimeout(nextSlide, story.remaining); }
+  }
+  $("storySpeak").addEventListener("click", () => {
+    speakOn = !speakOn;
+    $("storySpeak").setAttribute("aria-pressed", String(speakOn));
+    $("storySpeak").textContent = speakOn ? "Berhenti membacakan" : "Bacakan";
+    if (!speakOn) stopSpeech();
+    showSlide();
+  });
+
+  /* text size */
+  function applySize(sz) {
+    if (sz === "normal") document.documentElement.removeAttribute("data-size"); else document.documentElement.setAttribute("data-size", sz);
+    document.querySelectorAll(".sizer button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.size === sz)));
+    try { localStorage.setItem("asisten-meeting-size", sz); } catch {}
+  }
+  let savedSize = "normal"; try { savedSize = localStorage.getItem("asisten-meeting-size") || "normal"; } catch {}
+  document.documentElement.removeAttribute("data-size");
+  document.querySelectorAll(".sizer button").forEach((b) => b.addEventListener("click", () => applySize(b.dataset.size)));
+
+  /* step guide 1-2-3 */
+  function renderSteps() {}
+
+  const SUGGEST = ["Apa tugas saya?", "Apa intinya?", "Apa keputusannya?", "Ada tenggat apa saja?", "Siapa bertanggung jawab atas apa?", "Buatkan pesan WhatsApp"];
+  function renderChat() {
+    const c = $("chat"); c.textContent = "";
+    if (!cur.chat.length) {
+      const e = el("div", "empty");
+      e.append(el("strong", null, "Tanya tentang meeting ini"));
+      e.append(el("span", null, "Ketik pertanyaan, atau ketuk salah satu di bawah. Jawaban diambil dari isi percakapan, lengkap dengan jamnya."));
+      const s = el("div", "suggest");
+      for (const q of SUGGEST) { const b = el("button", "chip", q); b.type = "button"; b.disabled = !cur.segments.length; b.addEventListener("click", () => ask(q)); s.append(b); }
+      e.append(s); c.append(e); return;
+    }
+    for (const m of cur.chat) c.append(el("div", "msg " + m.role, m.content || "…"));
+    const v = $("askView"); v.scrollTop = v.scrollHeight;
+  }
+
+  function renderAll() { animateNotes = true; renderSteps(); renderMeta(); renderSpeakers(); renderTranscript(); renderNextBar(); renderNotes(); renderChat(); renderHome(); renderFooter(); }
+
+  function renderFooter() {
+    const f = $("footerTools"); f.textContent = "";
+    const del = el("button", "btn ghost", "Hapus meeting ini"); del.type = "button";
+    del.addEventListener("click", () => {
+      f.textContent = "";
+      const c = el("div", "confirm");
+      c.append(el("span", null, "Hapus meeting ini beserta transkripnya? Tidak bisa dibatalkan."));
+      const y = el("button", "btn", "Ya, hapus"); y.type = "button";
+      const n = el("button", "btn ghost", "Batal"); n.type = "button";
+      y.addEventListener("click", async () => {
+        stopPlayback(); (cur.audio || []).forEach((a) => adb.del(a.id).catch(() => {}));
+        const id = cur.id; delete meetings[id];
+        try { await lsStore.del(id); if (store) await store.del(id); } catch {}
+        const rest = Object.values(meetings).sort((a, b) => b.createdAt - a.createdAt);
+        cur = rest[0] || blankMeeting(); renderAll(); showScreen("home"); toast("Meeting dihapus");
+      });
+      n.addEventListener("click", renderFooter);
+      c.append(y, n); f.append(c);
+    });
+    f.append(del);
+  }
+
+  /* ---------- transcript text for Claude ---------- */
+  function transcriptText(maxBytes) {
+    let lines = cur.segments.map((s) => "[" + hhmm(s.ts) + "] " + s.speaker + ": " + s.text.trim());
+    let txt = lines.join("\n");
+    const limit = maxBytes || 180000;
+    if (new Blob([txt]).size > limit) {
+      // keep the most recent part if very long
+      while (lines.length > 1 && new Blob([lines.join("\n")]).size > limit) lines.shift();
+      txt = "(Bagian awal transkrip dipotong karena terlalu panjang)\n" + lines.join("\n");
+    }
+    return txt;
+  }
+
+  function notesText() {
+    const n = cur.notes; if (!n) return "";
+    const out = [];
+    if (n.ringkasan) out.push("RINGKASAN RAPAT\n" + n.ringkasan);
+    if (n.kesimpulan) out.push("KESIMPULAN RAPAT\n" + n.kesimpulan);
+    if (n.tugas?.length) out.push("PERINTAH & TUGAS\n" + n.tugas.map((k) => "- " + (k.selesai ? "[selesai] " : "") + k.tugas + (k.penanggungJawab ? " | PJ: " + k.penanggungJawab : "") + (k.tenggat ? " | Tenggat: " + k.tenggat : "") + (k.pemberiPerintah ? " | Dari: " + k.pemberiPerintah : "")).join("\n"));
+    if (n.keputusan?.length) out.push("KEPUTUSAN\n" + n.keputusan.map((x) => "- " + x).join("\n"));
+    if (n.poinPenting?.length) out.push("INFO PENTING\n" + n.poinPenting.map((x) => "- " + x).join("\n"));
+    if (n.angkaDanTanggal?.length) out.push("ANGKA, TANGGAL & DATA\n" + n.angkaDanTanggal.map((x) => "- " + x).join("\n"));
+    if (n.pertanyaanTerbuka?.length) out.push("BELUM TERJAWAB\n" + n.pertanyaanTerbuka.map((x) => "- " + x).join("\n"));
+    return out.join("\n\n");
+  }
+
+  function fullExport() {
+    return (cur.title || "Meeting") + "\n" + fmtDate(cur.createdAt) + "\n\n" +
+      (cur.notes ? "=== NOTULEN ===\n\n" + notesText() + "\n\n" : "") +
+      "=== TRANSKRIP ===\n\n" + cur.segments.map((s) => "[" + hhmm(s.ts) + "] " + s.speaker + ": " + s.text.trim()).join("\n");
+  }
+
+  /* ---------- Claude: notes ---------- */
+  async function makeNotes() {
+    if (busyNotes || !cur.segments.length) return;
+    if (!sample) { setLocalNotes(); toast("Notulen siap"); renderNotes(); return; }
+    busyNotes = true; renderNotes();
+    const prompt =
+`Kamu adalah notulis meeting profesional berbahasa Indonesia. Susun notulen dari transkrip meeting di bawah.
+Judul meeting: ${cur.title || "(tanpa judul)"}
+Tanggal: ${fmtDate(cur.createdAt)}
+Catatan: transkrip berasal dari pengenalan suara, jadi mungkin ada salah dengar. Nama pembicara diambil dari label yang dipilih pengguna; "Saya" adalah pemilik catatan.
+
+Balas HANYA dengan JSON valid berbentuk:
+{
+ "ringkasan": "3-6 kalimat: apa saja yang dibahas dalam rapat",
+ "kesimpulan": "2-4 kalimat: hasil akhir rapat secara keseluruhan, apa yang disepakati, dan langkah berikutnya",
+ "tugas": [{"tugas":"perintah/tugas yang jelas dan bisa dikerjakan","penanggungJawab":"nama atau \\"\\"","tenggat":"tenggat sesuai yang disebut atau \\"\\"","pemberiPerintah":"siapa yang memberi perintah atau \\"\\""}],
+ "keputusan": ["keputusan yang disepakati"],
+ "poinPenting": ["informasi penting lain"],
+ "angkaDanTanggal": ["angka, harga, volume, tanggal, target yang disebut beserta konteksnya"],
+ "pertanyaanTerbuka": ["hal yang belum diputuskan / perlu ditindaklanjuti"],
+ "topik": [{"jam":"HH:MM saat topik mulai dibahas (dari transkrip)","judul":"nama topik singkat, maks 6 kata","isi":"1 kalimat inti pembahasan topik ini"}],
+ "peserta": ["nama yang terlibat"]
+}
+Urutkan "topik" sesuai urutan waktu, 2-7 topik. Jangan mengarang hal yang tidak ada di transkrip. Gunakan array kosong bila tidak ada.
+
+TRANSKRIP:
+${transcriptText()}`;
+    try {
+      const res = await sample.json(prompt, { modelTier: "default" });
+      const prevDone = new Set((cur.notes?.tugas || []).filter((k) => k.selesai).map((k) => k.tugas));
+      const arr = (x) => Array.isArray(x) ? x.map((v) => typeof v === "string" ? v : JSON.stringify(v)) : [];
+      cur.notes = {
+        ringkasan: typeof res.ringkasan === "string" ? res.ringkasan : "",
+        kesimpulan: typeof res.kesimpulan === "string" ? res.kesimpulan : "",
+        tugas: Array.isArray(res.tugas) ? res.tugas.map((k) => ({ tugas: String(k.tugas || ""), penanggungJawab: String(k.penanggungJawab || ""), tenggat: String(k.tenggat || ""), pemberiPerintah: String(k.pemberiPerintah || ""), selesai: prevDone.has(String(k.tugas || "")) })).filter((k) => k.tugas) : [],
+        keputusan: arr(res.keputusan), poinPenting: arr(res.poinPenting), angkaDanTanggal: arr(res.angkaDanTanggal),
+        pertanyaanTerbuka: arr(res.pertanyaanTerbuka), peserta: arr(res.peserta),
+        topik: Array.isArray(res.topik) ? res.topik.slice(0, 8).map((t) => ({ jam: String(t.jam || "").slice(0, 5), judul: String(t.judul || ""), isi: String(t.isi || "") })).filter((t) => t.judul) : []
+      };
+      animateNotes = true;
+      cur.notesAt = Date.now();
+      if (!cur.title && cur.notes.ringkasan) { /* leave title to user */ }
+      touch(true);
+      toast("Notulen siap");
+    } catch (e) {
+      setLocalNotes(); toast("Notulen disusun otomatis di perangkat ini");
+    }
+    busyNotes = false; renderNotes();
+  }
+
+  function errMsg(e) {
+    const c = e && e.code;
+    if (c === "not_granted") return "Izin Claude ditolak. Aktifkan lewat menu Izin di halaman ini.";
+    if (c === "rate_limited") return "Batas penggunaan tercapai. Coba lagi beberapa saat lagi.";
+    if (c === "prompt_too_large") return "Transkrip terlalu panjang untuk diproses sekaligus.";
+    return "Gagal menghubungi asisten. Coba lagi.";
+  }
+
+  /* ---------- penyusun & penjawab lokal (aturan, tanpa AI; jalan offline) ---------- */
+  const STOPW = new Set("yang dan di ke dari untuk dengan itu ini pak bu apa siapa kapan berapa saja ada tidak akan sudah juga atau pada dalam adalah saya kamu kita mereka tentang meeting rapat apakah bagaimana mengapa kenapa dong ya sih nya kami lalu nah oke baik sudah masih lagi bisa mau harus kalau jika karena sebagai oleh para ke mana mana saja apa-apa tolong ribu dua satu tiga empat lima juta".split(" "));
+  const tokens = (t) => (t.toLowerCase().match(/[a-z0-9À-ɏ]+/g) || []);
+  const kw = (t) => tokens(t).filter((w) => w.length > 2 && !STOPW.has(w) && !/^\d+$/.test(w));
+  const stem = (w) => w.slice(0, 5);
+  const DAYS = "senin|selasa|rabu|kamis|jumat|jum'at|sabtu|minggu|besok|lusa|minggu ini|minggu depan|bulan depan|akhir bulan|akhir minggu";
+  const MONTHS = "januari|februari|maret|april|mei|juni|juli|agustus|september|oktober|november|desember";
+  const CMD = /\b(tolong|mohon|harus|wajib|siapkan|segera|jangan lupa|pastikan|kirimkan|laporkan|tindak ?lanjuti|paling lambat|selambat-lambatnya|deadline|tenggat|harap|(?:saya|kami|kita) minta|minta (?:tolong|kamu|anda|pak|bu|mas|mbak))\b/i;
+  const DECI = /\b(setuju|sepakat|disepakati|diputuskan|keputusan|kita (?:pakai|ikut|gunakan|ambil|pilih|tetapkan)|ditetapkan|fix|deal)\b/i;
+  const OPEN = /(belum (?:pasti|diputuskan|jelas|ada|dikonfirmasi)|perlu (?:konfirmasi|dibahas|dicek|dipastikan|didiskusikan)|(?:kita )?bahas lagi|dibahas lagi|masih menunggu|menunggu|belum ada kepastian)/i;
+  const GREET = /^(oke|baik|nah|ya|siap)?[ ,]*(kita mulai|terima kasih|selamat (?:pagi|siang|sore|malam)|cukup untuk hari ini|sampai jumpa|halo|assalamualaikum)/i;
+
+  function sentencesOf() {
+    const out = [];
+    cur.segments.forEach((s, i) => {
+      (s.text.replace(/\s+/g, " ").trim().match(/(?:[^.!?]|[.!?](?=\S))+[.!?]*/g) || []).forEach((t) => { t = t.trim(); if (t.length > 2) out.push({ i, ts: s.ts, who: s.speaker, t }); });
+    });
+    return out;
+  }
+  const cap = (t, n) => { t = t.trim().replace(/[ ,;:]+$/, "").replace(/\.$/, ""); t = t.charAt(0).toUpperCase() + t.slice(1); return t.length > n ? t.slice(0, n - 1).trim() + "…" : t; };
+  function findDue(t) {
+    let m = t.match(/(?:paling lambat|selambat-lambatnya|sebelum|hingga|sampai|deadline|tenggat)\s+([^.,;!?]+)/i);
+    if (m) return m[1].trim().replace(/\s+ya$/i, "").slice(0, 40);
+    m = t.match(new RegExp("\\b(?:" + DAYS + ")(?:\\s+(?:pagi|siang|sore|malam|depan|ini))?|\\b\\d{1,2}\\s+(?:" + MONTHS + ")(?:\\s+\\d{4})?", "i"));
+    return m ? m[0].trim() : "";
+  }
+  function localExtract() {
+    const S = sentencesOf(), segs = cur.segments;
+    const tugas = [], keputusan = [], angka = [], terbuka = [], poin = [];
+    const seen = new Set();
+    const HON = "Pak|Bu|Mas|Mbak|Bang|Kak|Dik|Bapak|Ibu";
+    const byseg = {};
+    S.forEach((x) => { (byseg[x.i] = byseg[x.i] || []).push(x); });
+    for (const k of Object.keys(byseg)) {
+      const arr = byseg[k], i = +k, who = segs[i].speaker;
+      const cmds = arr.filter((x) => CMD.test(x.t));
+      if (cmds.length) {
+        const all = cmds.map((x) => x.t).join(" ");
+        let owner = "";
+        let m = all.match(new RegExp("((?:" + HON + ")\\s+[A-Z]\\w+)\\s*,?\\s+(?:[Tt]olong|[Mm]ohon|[Hh]arap|[Ss]ilakan)"));
+        if (!m) m = all.match(new RegExp("(?:[Tt]olong|[Mm]inta|[Mm]ohon)\\s+((?:" + HON + ")\\s+[A-Z]\\w+)"));
+        if (m) owner = m[1];
+        const nextOther = segs.slice(i + 1).find((s) => s.speaker !== who);
+        if (!owner && /\b(kamu|anda|kau|dirimu)\b/i.test(all) && nextOther) owner = nextOther.speaker;
+        if (!owner && /\bsaya (akan|mau|siap|kirim|rekap|siapkan|buat|cek|hubungi|follow)/i.test(all)) owner = who;
+        if (!owner && /\b(kita|tim)\b/i.test(all)) owner = "Tim";
+        if (!owner && segs[i + 1] && segs[i + 1].speaker !== who && /^\s*(siap|baik|oke|akan|saya)/i.test(segs[i + 1].text)) owner = segs[i + 1].speaker;
+        let txt = cmds[0].t.replace(new RegExp("^(?:(?:" + HON + ")\\s+\\w+\\s*,?\\s*)?(?:[Tt]olong|[Mm]ohon|[Hh]arap)\\s+", ""), "").replace(/^(?:saya|kami)?\s*(?:minta|mohon)\s+/i, "").replace(/\s+ya$/i, "");
+        if (/^(kamu|anda)\b/i.test(txt) && cmds[1]) txt = cmds[1].t;
+        const due = findDue(all);
+        const key = txt.toLowerCase().slice(0, 40);
+        if (!seen.has(key)) { seen.add(key); tugas.push({ tugas: cap(txt, 160), penanggungJawab: owner, tenggat: due, pemberiPerintah: owner === who ? "" : who, jam: hhmm(segs[i].ts) }); }
+      } else if (arr.some((x) => /\bsaya (akan|siap)\b/i.test(x.t)) && /\b(rekap|kirim|siapkan|buat|cek|hubungi)\b/i.test(segs[i].text) && !tugas.some((t) => t.jam === hhmm(segs[i].ts) && t.penanggungJawab === who)) {
+        const x = arr.find((x) => /\bsaya (akan|siap|rekap|kirim|siapkan|buat|cek|hubungi)/i.test(x.t)) || arr[0];
+        if (!tugas.some((t) => t.penanggungJawab === who && Math.abs(0) === 0 && segs[i - 1] && t.jam === hhmm(segs[i - 1].ts))) {
+          tugas.push({ tugas: cap(x.t.replace(/^(siap|baik|oke)[ ,]*(pak|bu)?[ ,]*/i, ""), 160), penanggungJawab: who, tenggat: findDue(segs[i].text), pemberiPerintah: "", jam: hhmm(segs[i].ts) });
+        }
+      }
+    }
+    for (const x of S) {
+      if (GREET.test(x.t)) continue;
+      if (DECI.test(x.t) && !CMD.test(x.t)) keputusan.push({ t: cap(x.t.replace(/^(oke|baik|nah)[ ,]+/i, ""), 170), jam: hhmm(x.ts) });
+      else if (DECI.test(x.t)) keputusan.push({ t: cap(x.t.replace(/^(oke|baik|nah)[ ,]+/i, ""), 170), jam: hhmm(x.ts) });
+      if (/\d/.test(x.t)) angka.push({ t: cap(x.t, 170), jam: hhmm(x.ts) });
+      if (OPEN.test(x.t)) terbuka.push({ t: cap(x.t, 170), jam: hhmm(x.ts) });
+      if (/\b(penting|perhatikan|ingat|catatan|syarat|spesifikasi)\b/i.test(x.t)) poin.push({ t: cap(x.t, 170), jam: hhmm(x.ts) });
+    }
+    return { tugas, keputusan, angka, terbuka, poin, S };
+  }
+  function rankSentences(S) {
+    const f = {}; S.forEach((x) => kw(x.t).forEach((w) => (f[stem(w)] = (f[stem(w)] || 0) + 1)));
+    return S.map((x) => {
+      const w = kw(x.t); if (w.length < 4 || GREET.test(x.t)) return { x, sc: 0 };
+      let sc = w.reduce((a, b) => a + f[stem(b)], 0) / Math.sqrt(w.length);
+      if (/\d/.test(x.t)) sc *= 1.25; if (CMD.test(x.t) || DECI.test(x.t)) sc *= 1.2;
+      return { x, sc };
+    });
+  }
+  function localNotes() {
+    const E = localExtract(), S = E.S;
+    const rk = rankSentences(S);
+    const top = rk.slice().sort((a, b) => b.sc - a.sc).slice(0, 4).filter((r) => r.sc > 0).sort((a, b) => a.x.ts - b.x.ts || S.indexOf(a.x) - S.indexOf(b.x));
+    const ringkasan = top.map((r) => cap(r.x.t, 220) + ".").join(" ");
+    const parts = [];
+    if (E.keputusan.length) parts.push("Disepakati: " + E.keputusan.slice(0, 3).map((k) => k.t.replace(/\.$/, "")).join("; ") + ".");
+    if (E.tugas.length) parts.push("Ada " + E.tugas.length + " tugas yang perlu dikerjakan.");
+    if (E.terbuka.length) parts.push("Yang belum pasti: " + E.terbuka.slice(0, 2).map((k) => k.t.replace(/\.$/, "")).join("; ") + ".");
+    const kesimpulan = parts.join(" ") || (S.length ? cap(S[S.length - 1].t, 200) + "." : "");
+    const n = Math.min(6, Math.max(1, Math.ceil(cur.segments.length / 3))), per = Math.ceil(cur.segments.length / n), topik = [];
+    for (let c = 0; c < n; c++) {
+      const part = cur.segments.slice(c * per, (c + 1) * per); if (!part.length) continue;
+      const idx = new Set(part.map((p) => cur.segments.indexOf(p)));
+      const inChunk = rk.filter((r) => idx.has(r.x.i));
+      const best = inChunk.slice().sort((a, b) => b.sc - a.sc)[0];
+      const f = {}; part.forEach((p) => kw(p.text).forEach((w) => (f[w] = (f[w] || 0) + 1)));
+      const words = Object.keys(f).sort((a, b) => f[b] - f[a]).slice(0, 3).map((w) => w.charAt(0).toUpperCase() + w.slice(1));
+      topik.push({ jam: hhmm(part[0].ts), judul: words.join(", ") || "Pembahasan", isi: best && best.sc > 0 ? cap(best.x.t, 160) + "." : "" });
+    }
+    const counts = {}; cur.segments.forEach((s) => (counts[s.speaker] = (counts[s.speaker] || 0) + 1));
+    return {
+      ringkasan, kesimpulan,
+      tugas: E.tugas.map((t) => ({ tugas: t.tugas, penanggungJawab: t.penanggungJawab, tenggat: t.tenggat, pemberiPerintah: t.pemberiPerintah, selesai: false })),
+      keputusan: E.keputusan.slice(0, 8).map((k) => k.t), poinPenting: E.poin.slice(0, 6).map((k) => k.t),
+      angkaDanTanggal: E.angka.slice(0, 10).map((k) => k.t), pertanyaanTerbuka: E.terbuka.slice(0, 6).map((k) => k.t),
+      peserta: Object.keys(counts), topik, lokal: true
+    };
+  }
+  function setLocalNotes() {
+    const prevDone = new Set((cur.notes?.tugas || []).filter((k) => k.selesai).map((k) => k.tugas));
+    const n = localNotes(); n.tugas.forEach((k) => { k.selesai = prevDone.has(k.tugas); });
+    cur.notes = n; cur.notesAt = Date.now(); animateNotes = true; touch(true);
+  }
+
+  function localAnswer(q) {
+    const ql = q.toLowerCase(), E = localExtract(), S = E.S, N = cur.notes;
+    const has = (r) => r.test(ql);
+    const mine = has(/\b(saya|aku|ku)\b/);
+    const lines = (arr) => arr.map((t, i) => (arr.length > 1 ? (i + 1) + ". " : "") + t).join("\n");
+    const tugasList = (N && !N.lokal ? N.tugas.map((t) => ({ ...t })) : E.tugas);
+    const fmtT = (t) => t.tugas + (t.penanggungJawab ? " — PJ: " + t.penanggungJawab : "") + (t.tenggat ? " — tenggat: " + t.tenggat : "") + (t.jam ? " [" + t.jam + "]" : "");
+    const topicToks = kw(q).filter((w) => !/^(tugas|perintah|keputusan|tenggat|deadline|jadwal|angka|intinya|inti|ringkas|ringkasan|rangkum|kesimpulan|dibahas|bahas|peserta|siapa|berapa|kapan|tanggal)$/.test(w));
+    const overlap = (t) => topicToks.filter((w) => kw(t).some((x) => stem(x) === stem(w))).length;
+    if (has(/whatsapp|\bwa\b|pesan untuk|kirim ke tim/)) {
+      const t = (N && !N.lokal ? N : localNotes());
+      let m = "*Ringkasan rapat" + (cur.title ? ": " + cur.title : "") + "* (" + fmtDate(cur.createdAt) + ")\n\n" + (t.ringkasan || "");
+      if (t.keputusan.length) m += "\n\n*Keputusan*\n" + t.keputusan.map((x) => "• " + x).join("\n");
+      if (t.tugas.length) m += "\n\n*Tugas*\n" + t.tugas.map((x) => "• " + x.tugas + (x.penanggungJawab ? " (" + x.penanggungJawab + ")" : "") + (x.tenggat ? " — " + x.tenggat : "")).join("\n");
+      return m;
+    }
+    if (has(/bertanggung jawab|penanggung|\bpj\b|siapa (yang )?(mengerjakan|kerjakan)|pembagian/)) {
+      if (!tugasList.length) return "Tidak ada tugas yang terdeteksi di percakapan ini.";
+      const g = {}; tugasList.forEach((t) => { (g[t.penanggungJawab || "Belum jelas siapa"] = g[t.penanggungJawab || "Belum jelas siapa"] || []).push(t); });
+      return Object.keys(g).map((k) => k + ":\n" + g[k].map((t) => "• " + t.tugas + (t.tenggat ? " (tenggat " + t.tenggat + ")" : "")).join("\n")).join("\n\n");
+    }
+    if (has(/tugas|perintah|dikerjakan|to-?do|harus .*(kerjakan|lakukan)|apa yang harus/)) {
+      let l = tugasList;
+      if (mine) {
+        const m = l.filter((t) => /saya/i.test(t.penanggungJawab));
+        if (m.length) return "Tugas untuk Anda:\n" + lines(m.map(fmtT)) + (l.length > m.length ? "\n\nTugas orang lain:\n" + lines(l.filter((t) => !m.includes(t)).map(fmtT)) : "");
+        return l.length ? "Tidak ada tugas yang tertulis atas nama Anda. Tugas lain dalam rapat ini:\n" + lines(l.map(fmtT)) : "Tidak ada tugas yang terdeteksi di percakapan ini.";
+      }
+      return l.length ? "Daftar tugas:\n" + lines(l.map(fmtT)) : "Tidak ada tugas yang terdeteksi di percakapan ini.";
+    }
+    if (has(/keputusan|sepakat|diputuskan|disepakati|setuju/)) {
+      const l = N && !N.lokal ? N.keputusan : E.keputusan.map((k) => k.t + " [" + k.jam + "]");
+      return l.length ? "Keputusan rapat:\n" + lines(l) : "Tidak ada keputusan yang jelas terucap di rapat ini.";
+    }
+    if (has(/tenggat|deadline|batas waktu|kapan|jadwal/)) {
+      const withDue = tugasList.filter((t) => t.tenggat);
+      const dates = S.filter((x) => new RegExp("\\b(?:" + DAYS + "|\\d{1,2}\\s+(?:" + MONTHS + "))", "i").test(x.t));
+      let r = "";
+      if (withDue.length) r += "Tenggat tugas:\n" + lines(withDue.map(fmtT));
+      let d = dates; if (topicToks.length) { const f = dates.filter((x) => overlap(x.t)); if (f.length) d = f; }
+      if (d.length) r += (r ? "\n\n" : "") + "Waktu yang disebut di percakapan:\n" + lines(d.slice(0, 6).map((x) => cap(x.t, 170) + " [" + hhmm(x.ts) + "]"));
+      return r || "Tidak ada tenggat atau jadwal yang disebut di rapat ini.";
+    }
+    if (has(/angka|harga|berapa|jumlah|volume|target|biaya|dolar|rupiah|ton\b|persen|total/)) {
+      let l = E.angka; if (topicToks.length) { const f = l.filter((x) => overlap(x.t)); if (f.length) l = f; }
+      return l.length ? "Angka yang disebut:\n" + lines(l.slice(0, 8).map((x) => x.t + " [" + x.jam + "]")) : "Tidak ada angka yang disebut di rapat ini.";
+    }
+    if (has(/belum|terbuka|pending|tindak ?lanjut|ganjalan|masalah/)) {
+      const l = N && !N.lokal ? N.pertanyaanTerbuka : E.terbuka.map((k) => k.t + " [" + k.jam + "]");
+      return l.length ? "Yang belum selesai atau belum pasti:\n" + lines(l) : "Tidak ada hal yang ditandai belum selesai.";
+    }
+    if (has(/peserta|hadir|siapa saja|paling banyak|berbicara|bicara/)) {
+      const c = {}; cur.segments.forEach((s) => (c[s.speaker] = (c[s.speaker] || 0) + s.text.split(/\s+/).length));
+      const tot = Object.values(c).reduce((a, b) => a + b, 0) || 1;
+      return "Yang berbicara:\n" + Object.keys(c).sort((a, b) => c[b] - c[a]).map((k) => "• " + k + " — " + Math.round(c[k] / tot * 100) + "%").join("\n");
+    }
+    if (has(/inti|ringkas|rangkum|kesimpulan|isi rapat|dibahas|bahas apa|tentang apa|garis besar|hasil/)) {
+      const t = N || localNotes();
+      return "Intinya:\n" + (t.ringkasan || "Belum cukup percakapan.") + (t.kesimpulan ? "\n\nKesimpulan:\n" + t.kesimpulan : "");
+    }
+    const qt = kw(q);
+    if (!qt.length) return "Coba tanyakan lebih spesifik, misalnya: apa tugas saya, apa intinya, apa keputusannya.";
+    const sc = cur.segments.map((s, i) => ({ s, sc: qt.filter((w) => kw(s.text).some((x) => stem(x) === stem(w))).length })).filter((r) => r.sc > 0).sort((a, b) => b.sc - a.sc).slice(0, 3).sort((a, b) => a.s.ts - b.s.ts);
+    if (!sc.length) return "Hal itu tidak ditemukan dalam transkrip rapat ini.";
+    return "Bagian percakapan yang paling sesuai:\n" + sc.map((r) => "[" + hhmm(r.s.ts) + "] " + r.s.speaker + ": " + cap(r.s.text, 260)).join("\n");
+  }
+
+  /* ---------- Claude: Q&A ---------- */
+  async function ask(q) {
+    q = (q || "").trim();
+    if (!q || busyAsk) return;
+    if (!cur.segments.length) { toast("Belum ada transkrip untuk ditanyakan"); return; }
+    if (!sample) { cur.chat.push({ role: "user", content: q }, { role: "assistant", content: localAnswer(q) }); renderChat(); touch(); return; }
+    busyAsk = true; $("askBtn").disabled = true;
+    cur.chat.push({ role: "user", content: q });
+    const ans = { role: "assistant", content: "" };
+    cur.chat.push(ans); renderChat();
+    const context =
+`Kamu asisten meeting pribadi. Jawab pertanyaan pengguna HANYA berdasarkan transkrip dan notulen meeting berikut. Jawab dalam bahasa Indonesia yang ringkas dan jelas. Sebutkan jam [HH:MM] bagian transkrip yang jadi sumber bila relevan. Jika informasinya tidak ada di meeting, katakan terus terang bahwa itu tidak dibahas. "Saya" di transkrip adalah pengguna yang bertanya.
+
+Judul: ${cur.title || "(tanpa judul)"} — ${fmtDate(cur.createdAt)}
+
+NOTULEN:
+${notesText() || "(belum dibuat)"}
+
+TRANSKRIP:
+${transcriptText(150000)}
+
+---
+Pertanyaan pertama pengguna ada di bawah.`;
+    const hist = cur.chat.slice(0, -1).slice(-12);
+    const input = hist.map((m, i) => ({ role: m.role, content: i === 0 && m.role === "user" ? context + "\n\n" + m.content : m.content }));
+    if (input[0] && input[0].role !== "user") input.shift();
+    if (input[0] && !input[0].content.startsWith("Kamu asisten")) input[0].content = context + "\n\n" + input[0].content;
+    try {
+      const r = await sample(input, { cache: false, modelTier: "default", onText: ({ text }) => { ans.content = text; renderChat(); } });
+      ans.content = r.text || ans.content;
+    } catch (e) {
+      ans.content = localAnswer(q);
+    }
+    busyAsk = false; $("askBtn").disabled = false;
+    renderChat(); touch();
+  }
+
+  /* ---------- dictation ---------- */
+  function setRecUI(on) {
+    recording = on;
+    $("recBtn").classList.toggle("on", on);
+    $("recLbl").textContent = on ? "Berhenti merekam" : "Mulai merekam";
+    $("timer").classList.toggle("live-t", on);
+    $("live").hidden = !on; $("leftPane").classList.toggle("listening", on); $("meetingScreen").classList.toggle("rec", on);
+    renderTranscript(); renderNextBar();
+    if (on) {
+      recStart = Date.now();
+      clearInterval(timerInt);
+      timerInt = setInterval(() => { const s = Math.floor((Date.now() - recStart) / 1000); $("timer").textContent = (s >= 3600 ? Math.floor(s / 3600) + ":" : "") + pad(Math.floor(s / 60) % 60) + ":" + pad(s % 60); }, 1000);
+      if (navigator.wakeLock) navigator.wakeLock.request("screen").then((w) => (wakeLock = w)).catch(() => {});
+    } else {
+      clearInterval(timerInt);
+      if (wakeLock) { wakeLock.release().catch(() => {}); wakeLock = null; }
+    }
+  }
+
+  function showNotice(msg) { const n = $("dictNotice"); n.textContent = msg; n.hidden = !msg; }
+
+  $("recBtn").addEventListener("click", () => {
+    if (!dict) {
+      showNotice("Di perangkat ini, rekam lewat mikrofon keyboard: ketuk kolom ketik di bawah, tekan ikon mikrofon di keyboard HP, lalu bicara. Setelah selesai, tekan Simpan teks. Ganti nama pembicara dulu sebelum orang lain bicara.");
+      setView("transkrip"); $("composeD").open = true;
+      const m = $("manual"); m.scrollIntoView({ block: "center", behavior: "smooth" }); m.focus();
+      return;
+    }
+    if (dict.active()) { dict.stop().then(() => { touch(true); }); return; }
+    showNotice("");
+    const p = noLang ? dict.start() : dict.start({ language: "id" });
+    if (audioOn) p.then(() => startAudio());
+    p.catch((e) => {
+      const c = e && e.code;
+      if (c === "unavailable" && !noLang) { noLang = true; showNotice("Bahasa Indonesia tidak tersedia untuk dikte di sini. Tekan Mulai merekam sekali lagi untuk memakai bahasa bawaan browser."); }
+      else if (c === "not_granted") showNotice("Akses mikrofon ditolak. Izinkan lewat menu Izin di halaman ini atau pengaturan browser.");
+      else if (c === "rate_limited") showNotice("Mikrofon sedang dipakai dikte lain. Coba lagi sebentar lagi.");
+      else if (c === "dismissed" || c === "stopped") {}
+      else showNotice("Perekaman gagal dimulai. Coba lagi.");
+    });
+  });
+
+  let talkT = null;
+  function talkPulse() { const w = $("wave"); if (!w) return; w.classList.add("talk"); clearTimeout(talkT); talkT = setTimeout(() => w.classList.remove("talk"), 700); }
+  function wireDictation() {
+    let phraseStart = null;
+    dict.onPartial(({ text }) => { if (rc && text && phraseStart == null) phraseStart = Date.now() - rc.startAt; partialText = text; talkPulse(); renderTranscript(); });
+    dict.onFinal(({ text }) => {
+      partialText = "";
+      let clip = null;
+      if (rc) { const e = Date.now() - rc.startAt; const st = phraseStart != null ? phraseStart : Math.max(0, e - 3000); clip = { r: rc.id, s: Math.max(0, st - 1200), e: e + 400 }; }
+      phraseStart = null;
+      const last = cur.segments[cur.segments.length - 1];
+      const startNew = !last || last.speaker !== cur.active || Date.now() - last.lastTs >= 45000 || last.text.length >= 700;
+      addText(startNew ? text.replace(/^\s+/, "") : text, cur.active, null, clip);
+      renderTranscript();
+    });
+    dict.onState(({ state, reason }) => {
+      if (state === "listening") setRecUI(true);
+      if (state === "idle") {
+        stopAudio();
+        setRecUI(false); partialText = ""; renderTranscript(); touch(true); renderNotes(); renderChat();
+        if (reason === "hidden") showNotice("Perekaman berhenti karena halaman tertutup/berpindah. Tekan Mulai merekam untuk lanjut.");
+        else if (reason === "time_limit") showNotice("Satu sesi rekam maksimal 60 menit. Tekan Mulai merekam untuk lanjut merekam — transkrip tetap tersambung.");
+        else if (reason === "unavailable") { showNotice("Perekaman suara tidak tersedia untuk akun/tampilan ini."); }
+        else if (reason === "upstream_error") showNotice("Mikrofon atau layanan suara bermasalah. Coba Mulai merekam lagi.");
+        else if (reason === "stopped" || reason === "viewer_stopped") showNotice("");
+      }
+    });
+  }
+
+  /* ---------- simpan suara (hanya versi file) ---------- */
+  let audioOn = false, rc = null;
+  const adb = {
+    db: null,
+    open() {
+      if (this.db) return Promise.resolve(this.db);
+      return new Promise((res, rej) => {
+        const r = indexedDB.open("asisten-meeting-audio", 1);
+        r.onupgradeneeded = () => r.result.createObjectStore("chunks");
+        r.onsuccess = () => { this.db = r.result; res(this.db); };
+        r.onerror = () => rej(r.error);
+      });
+    },
+    put(key, val) { return this.open().then((db) => new Promise((res, rej) => { const t = db.transaction("chunks", "readwrite"); t.objectStore("chunks").put(val, key); t.oncomplete = res; t.onerror = () => rej(t.error); })); },
+    range(id) { return IDBKeyRange.bound(id + ":", id + ":\uffff"); },
+    get(id) { return this.open().then((db) => new Promise((res, rej) => { const out = []; const q = db.transaction("chunks").objectStore("chunks").openCursor(this.range(id)); q.onsuccess = () => { const c = q.result; if (c) { out.push(c.value); c.continue(); } else res(out); }; q.onerror = () => rej(q.error); })); },
+    del(id) { return this.open().then((db) => new Promise((res) => { const t = db.transaction("chunks", "readwrite"); t.objectStore("chunks").delete(this.range(id)); t.oncomplete = res; t.onerror = res; })); }
+  };
+  async function startAudio() {
+    if (!audioOn || rc) return;
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, channelCount: 1 } });
+      const mime = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4"].find((m) => MediaRecorder.isTypeSupported(m)) || "";
+      const mr = new MediaRecorder(stream, mime ? { mimeType: mime, audioBitsPerSecond: 32000 } : { audioBitsPerSecond: 32000 });
+      const id = uid(); let n = 0;
+      const info = { id, at: Date.now(), mime: mr.mimeType || mime || "audio/webm", dur: 0 };
+      rc = { id, mr, stream, startAt: Date.now(), info };
+      mr.ondataavailable = (e) => { if (e.data && e.data.size) adb.put(id + ":" + String(n++).padStart(6, "0"), e.data).catch(() => {}); };
+      mr.start(5000); rc.startAt = Date.now();
+      (cur.audio = cur.audio || []).push(info); touch(); updateAudioBtn();
+      if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+    } catch (e) {
+      rc = null;
+      showNotice("Suara tidak bisa disimpan (izin mikrofon ditolak atau tidak didukung). Transkrip tetap ditulis.");
+    }
+  }
+  function stopAudio() {
+    if (!rc) return;
+    const r = rc; rc = null;
+    r.info.dur = Date.now() - r.startAt;
+    try { if (r.mr.state !== "inactive") r.mr.stop(); } catch {}
+    r.stream.getTracks().forEach((t) => t.stop());
+    touch(true); updateAudioBtn(); renderTranscript();
+  }
+  window.addEventListener("pagehide", () => { try { if (rc && rc.mr.state !== "inactive") rc.mr.requestData(); } catch {} });
+
+  const player = { audio: null, recId: null, url: null, seg: null, btn: null };
+  async function loadRec(id) {
+    if (player.recId === id && player.audio) return player.audio;
+    const parts = await adb.get(id);
+    if (!parts.length) throw new Error("kosong");
+    const info = (cur.audio || []).find((a) => a.id === id);
+    const blob = new Blob(parts, { type: (info && info.mime) || "audio/webm" });
+    if (player.url) URL.revokeObjectURL(player.url);
+    const a = new Audio(); a.preload = "auto"; player.url = URL.createObjectURL(blob); a.src = player.url;
+    await new Promise((res, rej) => { a.onloadedmetadata = res; a.onerror = () => rej(new Error("gagal")); });
+    if (!isFinite(a.duration)) { await new Promise((res) => { a.ontimeupdate = () => { a.ontimeupdate = null; res(); }; a.currentTime = 1e101; }); a.currentTime = 0; }
+    player.audio = a; player.recId = id; return a;
+  }
+  function stopPlayback() {
+    if (player.audio) { player.audio.pause(); player.audio.ontimeupdate = null; player.audio.onended = null; }
+    if (player.btn) { player.btn.classList.remove("playing"); player.btn.style.setProperty("--p", "0%"); player.btn.querySelector(".cl").textContent = clipLabel(player.seg); }
+    player.seg = null; player.btn = null;
+  }
+  const clipLabel = (seg) => { const d = Math.max(1, Math.round((seg.a.e - seg.a.s) / 1000)); return Math.floor(d / 60) + ":" + pad(d % 60); };
+  function clipButton(seg) {
+    const b = el("button", "clipbtn"); b.type = "button";
+    b.innerHTML = '<svg class="ip" viewBox="0 0 14 14" aria-hidden="true"><path d="M3 1.5v11l9-5.5z" fill="currentColor"/></svg><svg class="ia" viewBox="0 0 14 14" aria-hidden="true"><path d="M3 1.5h3v11H3zM8 1.5h3v11H8z" fill="currentColor"/></svg>';
+    b.append(el("span", "cl", clipLabel(seg)), el("span", "cs", "Putar suara"));
+    b.setAttribute("aria-label", "Putar suara bagian ini");
+    if (player.seg === seg) { b.classList.add("playing"); player.btn = b; }
+    b.addEventListener("click", async () => {
+      if (player.seg === seg) { stopPlayback(); return; }
+      stopPlayback();
+      try {
+        const a = await loadRec(seg.a.r);
+        player.seg = seg; player.btn = b; b.classList.add("playing");
+        a.currentTime = seg.a.s / 1000;
+        a.ontimeupdate = () => {
+          const span = (seg.a.e - seg.a.s) / 1000, pos = a.currentTime - seg.a.s / 1000;
+          b.style.setProperty("--p", Math.max(0, Math.min(100, pos / span * 100)) + "%");
+          b.querySelector(".cl").textContent = Math.floor(Math.max(0, span - pos) / 60) + ":" + pad(Math.round(Math.max(0, span - pos)) % 60);
+          if (a.currentTime >= seg.a.e / 1000) stopPlayback();
+        };
+        a.onended = stopPlayback;
+        await a.play();
+      } catch { stopPlayback(); toast("Suara bagian ini tidak ditemukan di perangkat ini."); }
+    });
+    return b;
+  }
+  function updateAudioBtn() { const b = $("dlAudioBtn"); if (b) b.hidden = !(audioOn && cur && cur.audio && cur.audio.length); }
+  $("dlAudioBtn").addEventListener("click", async () => {
+    if (!downloads || !cur.audio) return;
+    let k = 0;
+    for (const info of cur.audio) {
+      try {
+        const parts = await adb.get(info.id); if (!parts.length) continue;
+        k++;
+        const ext = /mp4/.test(info.mime) ? "m4a" : "webm";
+        const base = ((cur.title || "meeting").replace(/[^\p{L}\p{N} _-]/gu, "").trim().slice(0, 50) || "meeting");
+        await downloads.save({ filename: base + " suara" + (cur.audio.length > 1 ? " " + (cur.audio.indexOf(info) + 1) : "") + "." + ext, data: new Blob(parts, { type: info.mime }) });
+      } catch {}
+    }
+    if (!k) toast("Rekaman suara tidak ditemukan di perangkat ini.");
+  });
+
+  /* ---------- manual input ---------- */
+  function addManualText() {
+    const v = $("manual").value.trim(); if (!v) return;
+    const now = Date.now();
+    if (v.includes("\n")) {
+      // pasted transcript from a meeting app: keep speakers, append to this meeting
+      for (const it of parseTranscript(v)) {
+        const sp = (it.speaker || cur.active).slice(0, 40);
+        if (!cur.speakers.includes(sp) && cur.speakers.length < 30) cur.speakers.push(sp);
+        cur.segments.push({ ts: now, lastTs: now, speaker: sp, text: it.text });
+      }
+    } else {
+      cur.segments.push({ ts: now, lastTs: now, speaker: cur.active, text: v });
+    }
+    $("manual").value = ""; touch(); renderSpeakers(); renderTranscript(); renderNotes(); renderChat();
+    renderTranscript.stick = true; renderTranscript(); renderTranscript.stick = false; renderNextBar();
+  }
+  $("addManual").addEventListener("click", addManualText);
+  $("manual").addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); addManualText(); } });
+
+  /* ---------- tabs ---------- */
+  function setView(v) {
+    if (v === "transkrip") { $("grid").dataset.mview = "transkrip"; }
+    else { $("grid").dataset.mview = "analisis"; activeTab = v === "tanya" ? "ask" : "notes"; }
+    $("vtTrans").setAttribute("aria-selected", String(v === "transkrip"));
+    $("vtNotes").setAttribute("aria-selected", String(v === "notulen"));
+    $("vtAsk").setAttribute("aria-selected", String(v === "tanya"));
+    $("notesView").hidden = activeTab !== "notes";
+    $("askView").hidden = activeTab !== "ask"; $("askForm").hidden = activeTab !== "ask";
+    if (v === "tanya") renderChat();
+    if (v !== "transkrip") renderNotes();
+    window.scrollTo(0, 0);
+  }
+  $("vtTrans").addEventListener("click", () => setView("transkrip"));
+  $("vtNotes").addEventListener("click", () => setView("notulen"));
+  $("vtAsk").addEventListener("click", () => setView("tanya"));
+  function setTab(t) { setView(t === "ask" ? "tanya" : "notulen"); }
+
+  $("askForm").addEventListener("submit", (e) => { e.preventDefault(); const q = $("askInput").value; $("askInput").value = ""; ask(q); });
+
+  /* ---------- meta / meetings ---------- */
+  $("title").addEventListener("input", () => { cur.title = $("title").value.slice(0, 140); touch(); });
+  $("backBtn").addEventListener("click", () => {
+    if (recording) { toast("Hentikan rekaman dulu"); return; }
+    if (!cur.segments.length && !cur.title) { delete meetings[cur.id]; }
+    showScreen("home");
+  });
+  $("homeRec").addEventListener("click", () => { newMeeting(); $("recBtn").click(); });
+  $("homeText").addEventListener("click", () => { newMeeting(); $("composeD").open = true; $("manual").focus(); });
+  $("homeExample").addEventListener("click", () => loadExample());
+
+  $("copyBtn").addEventListener("click", () => {
+    const txt = fullExport();
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(txt).then(() => toast("Notulen & transkrip disalin"), () => fallbackCopy(txt));
+    } else fallbackCopy(txt);
+  });
+  function fallbackCopy(txt) {
+    const ta = el("textarea"); ta.value = txt; ta.style.position = "fixed"; ta.style.opacity = "0"; document.body.append(ta); ta.select();
+    try { document.execCommand("copy"); toast("Disalin"); } catch { toast("Tidak bisa menyalin otomatis"); }
+    ta.remove();
+  }
+  $("dlBtn").addEventListener("click", () => {
+    if (!downloads) return;
+    const name = ((cur.title || "meeting").replace(/[^\p{L}\p{N} _-]/gu, "").trim().slice(0, 60) || "meeting") + ".txt";
+    downloads.save({ filename: name, data: new Blob([fullExport()], { type: "text/plain" }) }).catch(() => {});
+  });
+
+  /* ---------- example ---------- */
+  function loadExample() {
+    const base = new Date(); base.setHours(9, 0, 0, 0); const t0 = base.getTime();
+    const m = blankMeeting();
+    m.example = true; m.title = "Contoh: Rapat koordinasi pengiriman batu bara"; m.createdAt = t0;
+    m.speakers = ["Saya", "Pak Hendra", "Bu Rina"]; m.active = "Saya";
+    const S = (min, sp, tx) => ({ ts: t0 + min * 60000, lastTs: t0 + min * 60000, speaker: sp, text: tx });
+    m.segments = [
+      S(0, "Pak Hendra", "Oke kita mulai. Agenda hari ini ada dua: rekap pengiriman bulan November dan persiapan kontrak buyer baru."),
+      S(1, "Bu Rina", "Untuk November, total pengiriman 48 ribu ton, target kita 55 ribu. Kurang sekitar 7 ribu ton karena dua tongkang tertahan cuaca."),
+      S(3, "Pak Hendra", "Saya minta laporan detail keterlambatan itu, lengkap per tongkang. Tolong kamu yang siapkan ya, paling lambat Senin."),
+      S(3, "Saya", "Siap Pak, saya rekap dari data muat dan jadwal kapal, Senin pagi saya kirim."),
+      S(5, "Bu Rina", "Untuk buyer baru, mereka minta kalori minimal 4.200 GAR dan harga diskusi di kisaran 68 dolar per ton."),
+      S(7, "Pak Hendra", "Kita setuju ikut spesifikasi itu. Harga jangan di bawah 66 dolar. Bu Rina tolong siapkan draf kontraknya minggu ini."),
+      S(8, "Bu Rina", "Baik. Satu lagi, jadwal inspeksi surveyor belum pasti, perlu konfirmasi dari pihak pelabuhan."),
+      S(9, "Pak Hendra", "Oke itu kita bahas lagi Kamis. Cukup untuk hari ini, terima kasih.")
+    ];
+    meetings[m.id] = m; cur = m; renderAll(); showScreen("meeting"); setView("transkrip"); toast("Contoh dimuat. Tekan Buat notulen di bawah.");
+  }
+
+  /* ---------- versi file: pengenal suara bawaan browser ---------- */
+  function copyText(t, msg) {
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(() => toast(msg), () => fallbackCopy(t));
+    else fallbackCopy(t);
+  }
+  function makeSpeechDictation() {
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) return null;
+    let rec = null, want = false, state = "idle";
+    const P = [], F = [], S = [];
+    const setState = (st, reason) => { state = st; S.forEach((h) => h({ state: st, reason })); };
+    function create() {
+      const r = new SR();
+      r.lang = "id-ID"; r.continuous = true; r.interimResults = true;
+      r.onstart = () => setState("listening");
+      r.onresult = (ev) => {
+        let interim = "";
+        for (let i = ev.resultIndex; i < ev.results.length; i++) {
+          const res = ev.results[i];
+          if (res.isFinal) { const t = res[0].transcript.trim(); if (t) F.forEach((h) => h({ text: " " + t })); }
+          else interim += res[0].transcript;
+        }
+        P.forEach((h) => h({ text: interim.trim() }));
+      };
+      r.onerror = (e) => {
+        if (e.error === "not-allowed" || e.error === "service-not-allowed") { want = false; showNotice("Izin mikrofon ditolak. Izinkan mikrofon untuk file ini di pengaturan browser, lalu coba lagi."); }
+        else if (e.error === "network") showNotice("Pengenal suara butuh internet. Periksa koneksi lalu tekan Mulai merekam lagi.");
+      };
+      r.onend = () => {
+        if (want) { setTimeout(() => { if (want) { try { r.start(); } catch {} } }, 250); }
+        else { P.forEach((h) => h({ text: "" })); setState("idle", "stopped"); }
+      };
+      return r;
+    }
+    return {
+      start() {
+        return new Promise((res, rej) => {
+          try { want = true; if (!rec) rec = create(); setState("starting"); rec.start(); res(); }
+          catch (e) { want = false; setState("idle", "upstream_error"); rej({ code: "upstream_error", message: String(e) }); }
+        });
+      },
+      stop() { want = false; try { rec && rec.stop(); } catch {} return Promise.resolve(); },
+      active() { return state !== "idle"; },
+      onPartial(h) { P.push(h); return () => {}; },
+      onFinal(h) { F.push(h); return () => {}; },
+      onState(h) { S.push(h); return () => {}; }
+    };
+  }
+
+  /* ---------- boot ---------- */
+  function boot() {
+    const local = lsStore.loadAll();
+    meetings = local || {};
+    cur = blankMeeting();
+    renderAll(); showScreen("home");
+  }
+  boot();
+
+  (async () => {
+    if (!window.claude || !window.claude.use) {
+      audioOn = !!(navigator.mediaDevices && window.MediaRecorder && window.indexedDB);
+      dict = makeSpeechDictation();
+      downloads = { save: ({ filename, data }) => { const a = document.createElement("a"); a.href = URL.createObjectURL(data); a.download = filename; document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000); return Promise.resolve(); } };
+      if (dict) wireDictation();
+      $("dlBtn").hidden = false;
+      renderNotes(); renderChat(); renderTranscript(); updateAudioBtn();
+      return;
+    }
+    const [d, s, dl, db, user] = await Promise.all(["dictation", "sample", "downloads", "db", "user"].map((n) => window.claude.use(n).catch(() => null)));
+    dict = d; sample = s; downloads = dl;
+    if (dict) wireDictation();
+    if (downloads) $("dlBtn").hidden = false;
+    renderNotes(); renderChat();
+
+    if (db && user) {
+      try {
+        const id = await user.id();
+        if (!id) return;
+        const col = db.collection("data/users/" + id);
+        store = {
+          save: (m) => col.doc(m.id).set(m),
+          del: (mid) => col.doc(mid).delete()
+        };
+        const loadTimer = setTimeout(() => { $("saveState").textContent = "Penyimpanan online lambat — data tetap tersimpan di perangkat"; }, 10000);
+        const snap = await col.get();
+        clearTimeout(loadTimer);
+        let changed = false;
+        for (const doc of snap.docs) {
+          const m = doc.data(); if (!m || !m.id) continue;
+          const local = meetings[m.id];
+          if (!local || (m.updatedAt || 0) > (local.updatedAt || 0)) {
+            if (cur && cur.id === m.id && recording) continue;
+            meetings[m.id] = m; changed = true;
+            if (cur && cur.id === m.id) cur = m;
+          }
+        }
+        // push local-only meetings up
+        const remoteIds = new Set(snap.docs.map((d) => d.id));
+        for (const m of Object.values(meetings)) if (!remoteIds.has(m.id) && m.segments && m.segments.length && !m.example) store.save(m).catch(() => {});
+        if (changed) {
+          renderHome();
+        }
+        $("saveState").textContent = "Tersinkron";
+      } catch (e) {
+        store = null;
+        $("saveState").textContent = "Tersimpan di perangkat ini";
+      }
+    }
+  })();
+})();
+</script>
+
+</body>
+</html>
