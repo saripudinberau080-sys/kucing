@@ -1,0 +1,6 @@
+{
+  "appId": "id.ari.asistenmeeting",
+  "appName": "Asisten Meeting Ari",
+  "webDir": "www",
+  "android": { "allowMixedContent": false }
+}
