@@ -23,7 +23,10 @@ jobs:
           distribution: temurin
           java-version: 17
       - name: Pasang paket
-        run: npm install
+        run: |
+          sed -i 's#"@capacitor-community/keep-awake": "[^"]*"#"@capacitor-community/keep-awake": "5.0.1"#' package.json
+          grep -n "keep-awake" package.json
+          npm install --legacy-peer-deps
       - name: Buat proyek Android
         run: npx cap add android
       - name: Izin mikrofon
